@@ -1,0 +1,81 @@
+import importlib
+import sys
+
+import pytest
+from fastapi.testclient import TestClient
+
+
+@pytest.fixture()
+def client(tmp_path, monkeypatch):
+    db_path = tmp_path / "test.db"
+    media_path = tmp_path / "media"
+    media_path.mkdir()
+    monkeypatch.setenv("DATABASE_URL", f"sqlite:///{db_path}")
+    monkeypatch.setenv("MEDIA_ROOT", str(media_path))
+
+    for module_name in list(sys.modules.keys()):
+        if module_name == "app" or module_name.startswith("app."):
+            del sys.modules[module_name]
+
+    from app.core.database import SessionLocal, init_db
+    from app.cli.seed import seed_demo_content
+    from app.main import app
+
+    init_db()
+    db = SessionLocal()
+    seed_demo_content(db)
+    db.close()
+
+    with TestClient(app) as test_client:
+        yield test_client
+
+
+def test_health(client):
+    response = client.get("/health")
+    assert response.status_code == 200
+    assert response.json()["status"] == "ok"
+
+
+def test_public_page(client):
+    response = client.get("/api/public/page")
+    assert response.status_code == 200
+    data = response.json()["data"]
+    assert data["profile"]["display_name"] == "Dr. Example Name"
+    assert len(data["sections"]) > 0
+    assert data["demo_content_active"] is True
+
+
+def test_admin_login_and_update_flow(client):
+    login = client.post("/api/admin/auth/login", json={"email": "admin@example.com", "password": "Admin123!"})
+    assert login.status_code == 200
+    token = login.json()["data"]["access_token"]
+    headers = {"Authorization": f"Bearer {token}"}
+
+    page = client.get("/api/admin/page", headers=headers)
+    assert page.status_code == 200
+
+    update = client.put(
+        "/api/admin/profile",
+        headers=headers,
+        json={"headline": "Updated Headline"},
+    )
+    assert update.status_code == 200
+
+    publish = client.post("/api/admin/publish", headers=headers)
+    assert publish.status_code == 200
+
+    public = client.get("/api/public/page")
+    assert public.json()["data"]["profile"]["headline"] == "Updated Headline"
+
+
+def test_contact_form(client):
+    response = client.post(
+        "/api/public/contact",
+        json={
+            "name": "Test User",
+            "email": "test@example.com",
+            "message": "This is a test inquiry message.",
+        },
+    )
+    assert response.status_code == 200
+    assert response.json()["data"]["success"] is True

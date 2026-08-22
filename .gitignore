@@ -1,0 +1,26 @@
+# .gitignore additions for portfolio platform
+
+# Flutter SDK (local install)
+.flutter/
+
+# Backend runtime
+backend/data/
+storage/media/*
+!storage/media/.gitkeep
+
+# Python
+backend/.env
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+
+# IDE
+.idea/
+*.iml
+
+# OS
+.DS_Store
+
+# Build outputs
+apps/portfolio/build/
