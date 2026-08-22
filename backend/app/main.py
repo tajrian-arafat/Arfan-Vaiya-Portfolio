@@ -61,5 +61,21 @@ def serve_media(filename: str):
 
 
 @app.get("/")
-def root() -> dict[str, str]:
-    return {"message": "Portfolio Platform API", "docs": "/docs"}
+def root():
+    landing = Path(__file__).resolve().parent / "static" / "landing.html"
+    if landing.exists():
+        return FileResponse(landing, media_type="text/html")
+    return {"message": "Portfolio Platform API", "docs": "/docs", "public_page": "/api/public/page"}
+
+
+def _mount_frontend_builds() -> None:
+    repo_root = Path(__file__).resolve().parents[2]
+    public_build = repo_root / "apps" / "portfolio" / "build" / "public"
+    admin_build = repo_root / "apps" / "portfolio" / "build" / "admin"
+    if public_build.exists():
+        app.mount("/site", StaticFiles(directory=str(public_build), html=True), name="public-site")
+    if admin_build.exists():
+        app.mount("/admin-ui", StaticFiles(directory=str(admin_build), html=True), name="admin-site")
+
+
+_mount_frontend_builds()

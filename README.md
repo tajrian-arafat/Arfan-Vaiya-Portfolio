@@ -2,6 +2,8 @@
 
 A production-ready dynamic personal professional portfolio with a full admin CMS.
 
+> **New here?** Read **[START_HERE.md](START_HERE.md)** — explains Swagger vs the actual website and localhost links.
+
 **Stack:** Flutter Web + FastAPI + SQLite/PostgreSQL
 
 ## Features

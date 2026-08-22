@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Portfolio Platform — Local Dev</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 720px; margin: 40px auto; padding: 0 20px; line-height: 1.6; color: #1a1a1a; }
+    h1 { color: #0B2F69; }
+    .box { background: #FAF8F5; border: 1px solid #ddd; border-radius: 8px; padding: 16px 20px; margin: 16px 0; }
+    a { color: #0B2F69; font-weight: 600; }
+    code { background: #eee; padding: 2px 6px; border-radius: 4px; }
+    .warn { background: #fff8e6; border-color: #e6c200; }
+    ul { padding-left: 1.2rem; }
+  </style>
+</head>
+<body>
+  <h1>Portfolio Platform</h1>
+  <p>This server is the <strong>backend API</strong>. The visual portfolio website is a separate Flutter app.</p>
+
+  <div class="box warn">
+    <strong>Not the website:</strong> <a href="/docs">/docs</a> (Swagger) is API documentation for developers — not the portfolio design.
+  </div>
+
+  <div class="box">
+    <h2>Local links (after full setup)</h2>
+    <ul>
+      <li><strong>Portfolio website (public):</strong> <a href="http://localhost:8080">http://localhost:8080</a></li>
+      <li><strong>Admin CMS:</strong> <a href="http://localhost:8081">http://localhost:8081</a></li>
+      <li><strong>API health:</strong> <a href="/health">/health</a></li>
+      <li><strong>Portfolio data (JSON):</strong> <a href="/api/public/page">/api/public/page</a></li>
+      <li><strong>API docs (Swagger):</strong> <a href="/docs">/docs</a></li>
+    </ul>
+  </div>
+
+  <div class="box">
+    <h2>Built-in site (single port)</h2>
+    <p>If you ran <code>scripts/build_frontend.ps1</code> (requires Flutter once):</p>
+    <ul>
+      <li><strong>Portfolio:</strong> <a href="/site/">/site/</a></li>
+      <li><strong>Admin:</strong> <a href="/admin-ui/">/admin-ui/</a></li>
+    </ul>
+  </div>
+
+  <p>See <code>docs/SETUP.md</code> and <code>START_HERE.md</code> in the repository.</p>
+</body>
+</html>
