@@ -533,7 +533,8 @@ class StatisticsSection extends StatelessWidget {
         itemCount: stats.length,
         itemBuilder: (context, index) {
           final stat = stats[index];
-          return Card(
+          return HoverLift(
+            child: Card(
             elevation: 0,
             child: Container(
               decoration: BoxDecoration(
@@ -559,6 +560,7 @@ class StatisticsSection extends StatelessWidget {
                 ],
               ),
             ),
+          ),
           );
         },
       ),
@@ -705,7 +707,8 @@ class QualificationsSection extends StatelessWidget {
         children: items.map((q) {
           return Padding(
             padding: const EdgeInsets.only(bottom: 16),
-            child: Card(
+            child: HoverLift(
+              child: Card(
               child: Padding(
                 padding: const EdgeInsets.all(24),
                 child: Row(
@@ -733,6 +736,7 @@ class QualificationsSection extends StatelessWidget {
                   ],
                 ),
               ),
+            ),
             ),
           );
         }).toList(),
@@ -1128,7 +1132,8 @@ class GallerySection extends StatelessWidget {
         itemBuilder: (context, index) {
           final item = items[index];
           final image = item['image'] as Map<String, dynamic>?;
-          return ClipRRect(
+          return HoverLift(
+            child: ClipRRect(
             borderRadius: BorderRadius.circular(12),
             child: Stack(
               fit: StackFit.expand,
@@ -1150,9 +1155,10 @@ class GallerySection extends StatelessWidget {
                         style: const TextStyle(color: Colors.white, fontSize: 13),
                       ),
                     ),
-                  ),
+                    ),
               ],
             ),
+          ),
           );
         },
       ),

@@ -362,14 +362,29 @@ class _PremiumNavLinkState extends State<_PremiumNavLink> {
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
           foregroundColor: color,
         ),
-        child: Text(
-          widget.label,
-          style: TextStyle(
-            fontSize: 12.5,
-            fontWeight: FontWeight.w700,
-            letterSpacing: 1.1,
-            color: color,
-          ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              widget.label,
+              style: TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 1.1,
+                color: color,
+              ),
+            ),
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 180),
+              margin: const EdgeInsets.only(top: 3),
+              height: 2,
+              width: _hovered ? 18 : 0,
+              decoration: BoxDecoration(
+                color: theme.colorScheme.secondary,
+                borderRadius: BorderRadius.circular(1),
+              ),
+            ),
+          ],
         ),
       ),
     );
