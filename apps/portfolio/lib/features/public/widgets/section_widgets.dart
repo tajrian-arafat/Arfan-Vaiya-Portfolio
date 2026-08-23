@@ -1,13 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:portfolio/core/config/app_config.dart';
 import 'package:portfolio/core/theme/app_decorations.dart';
 import 'package:portfolio/core/web/iframe_embed.dart';
 import 'package:portfolio/core/widgets/branded_image.dart';
 import 'package:portfolio/features/public/providers/page_provider.dart';
 import 'package:portfolio/features/public/widgets/interactive_effects.dart';
+import 'package:portfolio/features/public/widgets/premium_site_header.dart';
 import 'package:portfolio/features/public/widgets/section_navigator.dart';
-import 'package:portfolio/features/public/widgets/site_navigation.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 typedef NavigateCallback = void Function(String target);
@@ -88,185 +89,309 @@ class HeroSection extends StatelessWidget {
     final profile = page['profile'] as Map<String, dynamic>? ?? {};
     final stats = (page['statistics'] as List<dynamic>? ?? []).cast<Map<String, dynamic>>();
     final theme = Theme.of(context);
-    final isWide = MediaQuery.sizeOf(context).width > 900;
+    final isWide = MediaQuery.sizeOf(context).width > 960;
     final heroImage = profile['hero_image'] as Map<String, dynamic>?;
     final photo = profile['profile_photo'] as Map<String, dynamic>?;
     final imageUrl = heroImage?['url'] as String? ?? photo?['url'] as String?;
     final displayName = profile['display_name'] as String? ?? 'Dr. Arfanullah Raihan';
+    final headline = profile['headline'] as String? ?? 'Expert Eye Care for Every Stage of Life';
+    final scriptName = GoogleFonts.allura(
+      fontSize: isWide ? 52 : 40,
+      color: theme.colorScheme.primary,
+      height: 1.05,
+    );
 
     return Container(
       key: const Key('section-hero'),
       width: double.infinity,
       decoration: BoxDecoration(
         gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
           colors: [
-            theme.colorScheme.primary,
-            Color.lerp(theme.colorScheme.primary, const Color(0xFF051525), 0.55)!,
-            const Color(0xFF030D18),
+            theme.scaffoldBackgroundColor,
+            Colors.white,
+            theme.colorScheme.secondary.withValues(alpha: 0.06),
           ],
         ),
       ),
       child: Stack(
         children: [
           Positioned(
-            top: -120,
-            left: -80,
-            child: Container(
-              width: 320,
-              height: 320,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: theme.colorScheme.secondary.withValues(alpha: 0.08),
-              ),
-            ),
-          ),
-          if (imageUrl != null)
-            Positioned.fill(
-              child: Opacity(
-                opacity: 0.07,
-                child: BrandedImage(url: imageUrl, fit: BoxFit.cover, borderRadius: 0),
-              ),
-            ),
-          Positioned(
-            top: -80,
-            right: -80,
-            child: Container(
-              width: 260,
-              height: 260,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: theme.colorScheme.secondary.withValues(alpha: 0.1),
-              ),
+            right: isWide ? 40 : -40,
+            top: isWide ? 20 : 60,
+            child: Opacity(
+              opacity: 0.07,
+              child: OphthalmologyMark(size: isWide ? 280 : 180),
             ),
           ),
           Padding(
             padding: EdgeInsets.fromLTRB(
               sectionHorizontalPadding(context),
-              isWide ? 72 : 48,
+              isWide ? 48 : 32,
               sectionHorizontalPadding(context),
-              isWide ? 88 : 64,
+              isWide ? 64 : 48,
             ),
             child: Center(
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 920),
-                child: Column(
+                constraints: const BoxConstraints(maxWidth: AppDecorations.maxContentWidth),
+                child: Flex(
+                  direction: isWide ? Axis.horizontal : Axis.vertical,
+                  crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    if (imageUrl != null)
-                      Container(
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          border: Border.all(color: theme.colorScheme.secondary, width: 4),
-                          boxShadow: [
-                            BoxShadow(
-                              color: theme.colorScheme.secondary.withValues(alpha: 0.35),
-                              blurRadius: 32,
-                              spreadRadius: 4,
+                    Expanded(
+                      flex: isWide ? 6 : 0,
+                      child: Column(
+                        crossAxisAlignment: isWide ? CrossAxisAlignment.start : CrossAxisAlignment.center,
+                        children: [
+                          Wrap(
+                            spacing: 10,
+                            runSpacing: 10,
+                            alignment: isWide ? WrapAlignment.start : WrapAlignment.center,
+                            children: [
+                              if (profile['hero_badge_text'] != null)
+                                _Badge(text: profile['hero_badge_text'] as String, icon: Icons.verified),
+                              if (profile['hero_secondary_badge'] != null)
+                                _Badge(text: profile['hero_secondary_badge'] as String, outlined: true),
+                            ],
+                          ),
+                          SizedBox(height: isWide ? 20 : 16),
+                          Text(
+                            displayName,
+                            textAlign: isWide ? TextAlign.start : TextAlign.center,
+                            style: scriptName,
+                          ),
+                          const SizedBox(height: 12),
+                          Text(
+                            headline,
+                            textAlign: isWide ? TextAlign.start : TextAlign.center,
+                            style: theme.textTheme.headlineMedium?.copyWith(
+                              color: theme.colorScheme.primary,
+                              fontWeight: FontWeight.w700,
+                              height: 1.25,
+                            ),
+                          ),
+                          if (profile['tagline'] != null) ...[
+                            const SizedBox(height: 16),
+                            Text(
+                              profile['tagline'] as String,
+                              textAlign: isWide ? TextAlign.start : TextAlign.center,
+                              style: theme.textTheme.bodyLarge?.copyWith(
+                                color: theme.colorScheme.onSurface.withValues(alpha: 0.72),
+                                height: 1.75,
+                              ),
                             ),
                           ],
-                        ),
-                        child: ClipOval(
-                          child: SizedBox(
-                            width: isWide ? 160 : 120,
-                            height: isWide ? 160 : 120,
-                            child: BrandedImage(url: imageUrl, fit: BoxFit.cover, borderRadius: 100),
+                          if (stats.isNotEmpty) ...[
+                            const SizedBox(height: 28),
+                            Wrap(
+                              spacing: 12,
+                              runSpacing: 12,
+                              alignment: isWide ? WrapAlignment.start : WrapAlignment.center,
+                              children: stats.take(4).map((s) => _HeroStat(stat: s)).toList(),
+                            ),
+                          ],
+                          const SizedBox(height: 32),
+                          Wrap(
+                            spacing: 14,
+                            runSpacing: 14,
+                            alignment: isWide ? WrapAlignment.start : WrapAlignment.center,
+                            children: [
+                              _HeroPillButton(
+                                label: 'Book Appointment',
+                                icon: Icons.calendar_month,
+                                filled: true,
+                                onTap: () => _go(context, 'contact_form'),
+                              ),
+                              _HeroPillButton(
+                                label: 'Our Services',
+                                icon: Icons.visibility_outlined,
+                                onTap: () => _go(context, 'services'),
+                              ),
+                              _HeroPillButton(
+                                label: 'Leave Review',
+                                icon: Icons.rate_review_outlined,
+                                onTap: () => _go(context, 'testimonials'),
+                              ),
+                            ],
                           ),
-                        ),
-                      ),
-                    SizedBox(height: isWide ? 32 : 24),
-                    Wrap(
-                      spacing: 10,
-                      runSpacing: 10,
-                      alignment: WrapAlignment.center,
-                      children: [
-                        if (profile['hero_badge_text'] != null)
-                          _Badge(text: profile['hero_badge_text'] as String, icon: Icons.verified, light: true),
-                        if (profile['hero_secondary_badge'] != null)
-                          _Badge(text: profile['hero_secondary_badge'] as String, outlined: true, light: true),
-                      ],
-                    ),
-                    const SizedBox(height: 24),
-                    Text(
-                      displayName,
-                      textAlign: TextAlign.center,
-                      style: theme.textTheme.displayMedium?.copyWith(
-                        color: Colors.white,
-                        height: 1.1,
-                        letterSpacing: -0.5,
-                        fontWeight: FontWeight.w700,
+                          if (!isWide && imageUrl != null) ...[
+                            const SizedBox(height: 32),
+                            _HeroPortraitFrame(imageUrl: imageUrl, compact: true),
+                          ],
+                        ],
                       ),
                     ),
-                    const SizedBox(height: 12),
-                    Text(
-                      profile['professional_title'] as String? ?? '',
-                      textAlign: TextAlign.center,
-                      style: theme.textTheme.titleLarge?.copyWith(
-                        color: theme.colorScheme.secondary,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                    if (profile['tagline'] != null) ...[
-                      const SizedBox(height: 16),
-                      Text(
-                        profile['tagline'] as String,
-                        textAlign: TextAlign.center,
-                        style: theme.textTheme.bodyLarge?.copyWith(
-                          color: Colors.white.withValues(alpha: 0.88),
-                          height: 1.7,
-                        ),
-                      ),
-                    ],
-                    if (stats.isNotEmpty) ...[
-                      const SizedBox(height: 36),
-                      Wrap(
-                        spacing: 16,
-                        runSpacing: 16,
-                        alignment: WrapAlignment.center,
-                        children: stats.take(4).map((s) => _HeroStat(stat: s, light: true)).toList(),
-                      ),
-                    ],
-                    const SizedBox(height: 40),
-                    Wrap(
-                      spacing: 16,
-                      runSpacing: 16,
-                      alignment: WrapAlignment.center,
-                      children: [
-                        ElevatedButton.icon(
-                          onPressed: () => _go(context, 'contact_form'),
-                          icon: const Icon(Icons.calendar_month, size: 20),
-                          label: const Text('Appointment'),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: theme.colorScheme.secondary,
-                            foregroundColor: Colors.white,
-                            padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 18),
-                            elevation: 6,
-                          ),
-                        ),
-                        OutlinedButton.icon(
-                          onPressed: () => _go(context, 'services'),
-                          icon: const Icon(Icons.visibility_outlined, size: 20),
-                          label: const Text('Our Services'),
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: Colors.white,
-                            side: const BorderSide(color: Colors.white70, width: 1.5),
-                            padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 18),
-                          ),
-                        ),
-                        if (profile['cv'] != null)
-                          TextButton.icon(
-                            onPressed: () => _launchUrl(_fullMediaUrl((profile['cv'] as Map)['url'] as String?)),
-                            icon: const Icon(Icons.download, size: 18, color: Colors.white70),
-                            label: const Text('Download CV', style: TextStyle(color: Colors.white70)),
-                          ),
-                      ],
-                    ),
+                    if (isWide) const SizedBox(width: 48),
+                    if (isWide && imageUrl != null)
+                      Expanded(
+                        flex: 5,
+                        child: _HeroPortraitFrame(imageUrl: imageUrl),
+                      )
+                    else if (isWide)
+                      const Spacer(flex: 5),
                   ],
                 ),
               ),
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _HeroPortraitFrame extends StatelessWidget {
+  const _HeroPortraitFrame({required this.imageUrl, this.compact = false});
+
+  final String imageUrl;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final w = compact ? 240.0 : 290.0;
+    final h = compact ? 300.0 : 360.0;
+    final outerW = compact ? 260.0 : 320.0;
+    final outerH = compact ? 320.0 : 380.0;
+
+    return Stack(
+      alignment: Alignment.center,
+      children: [
+        Container(
+          width: outerW,
+          height: outerH,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(24),
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                theme.colorScheme.secondary.withValues(alpha: 0.25),
+                theme.colorScheme.primary.withValues(alpha: 0.08),
+              ],
+            ),
+          ),
+        ),
+        Container(
+          width: w,
+          height: h,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(20),
+            boxShadow: [
+              BoxShadow(
+                color: theme.colorScheme.primary.withValues(alpha: 0.18),
+                blurRadius: 40,
+                offset: const Offset(0, 20),
+              ),
+            ],
+            border: Border.all(color: Colors.white, width: 6),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: BrandedImage(url: imageUrl, fit: BoxFit.cover, borderRadius: 14),
+        ),
+        if (!compact)
+          Positioned(
+            bottom: 24,
+            right: 24,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+              decoration: BoxDecoration(
+                color: theme.colorScheme.primary.withValues(alpha: 0.92),
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.verified_user, color: theme.colorScheme.secondary, size: 16),
+                  const SizedBox(width: 6),
+                  Text(
+                    'Board Certified',
+                    style: theme.textTheme.labelSmall?.copyWith(color: Colors.white, fontWeight: FontWeight.w600),
+                  ),
+                ],
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _HeroPillButton extends StatefulWidget {
+  const _HeroPillButton({
+    required this.label,
+    required this.icon,
+    required this.onTap,
+    this.filled = false,
+  });
+
+  final String label;
+  final IconData icon;
+  final VoidCallback onTap;
+  final bool filled;
+
+  @override
+  State<_HeroPillButton> createState() => _HeroPillButtonState();
+}
+
+class _HeroPillButtonState extends State<_HeroPillButton> {
+  bool _hovered = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    if (widget.filled) {
+      return MouseRegion(
+        onEnter: (_) => setState(() => _hovered = true),
+        onExit: (_) => setState(() => _hovered = false),
+        cursor: SystemMouseCursors.click,
+        child: GestureDetector(
+          onTap: widget.onTap,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [theme.colorScheme.primary, Color.lerp(theme.colorScheme.primary, theme.colorScheme.secondary, 0.5)!],
+              ),
+              borderRadius: BorderRadius.circular(40),
+              boxShadow: [
+                BoxShadow(
+                  color: theme.colorScheme.primary.withValues(alpha: _hovered ? 0.3 : 0.18),
+                  blurRadius: _hovered ? 16 : 10,
+                  offset: Offset(0, _hovered ? 5 : 3),
+                ),
+              ],
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(widget.icon, color: Colors.white, size: 18),
+                const SizedBox(width: 8),
+                Text(widget.label, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    return MouseRegion(
+      onEnter: (_) => setState(() => _hovered = true),
+      onExit: (_) => setState(() => _hovered = false),
+      cursor: SystemMouseCursors.click,
+      child: OutlinedButton.icon(
+        onPressed: widget.onTap,
+        icon: Icon(widget.icon, size: 18),
+        label: Text(widget.label),
+        style: OutlinedButton.styleFrom(
+          foregroundColor: theme.colorScheme.primary,
+          side: BorderSide(color: theme.colorScheme.primary.withValues(alpha: _hovered ? 0.8 : 0.35)),
+          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(40)),
+        ),
       ),
     );
   }
@@ -839,28 +964,37 @@ class _TestimonialsSectionState extends State<TestimonialsSection> {
             }),
           ),
           const SizedBox(height: 28),
-          ElevatedButton.icon(
-            onPressed: () async {
-              if (reviewUrl != null && reviewUrl.isNotEmpty) {
-                final uri = Uri.parse(reviewUrl);
-                if (await canLaunchUrl(uri)) {
-                  await launchUrl(uri, webOnlyWindowName: '_blank');
-                }
-              } else {
-                widget.onNavigate?.call('contact_form');
-              }
-            },
-            icon: const Icon(Icons.rate_review_outlined),
-            label: const Text('Leave a Review'),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: theme.colorScheme.secondary,
-              foregroundColor: Colors.white,
-              padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 16),
-            ),
+          Wrap(
+            spacing: 12,
+            runSpacing: 12,
+            alignment: WrapAlignment.center,
+            children: [
+              ElevatedButton.icon(
+                onPressed: () => widget.onNavigate?.call('contact_form'),
+                icon: const Icon(Icons.rate_review_outlined),
+                label: const Text('Leave a Review'),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: theme.colorScheme.secondary,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 16),
+                ),
+              ),
+              if (reviewUrl != null && reviewUrl.isNotEmpty)
+                OutlinedButton.icon(
+                  onPressed: () async {
+                    final uri = Uri.parse(reviewUrl);
+                    if (await canLaunchUrl(uri)) {
+                      await launchUrl(uri, webOnlyWindowName: '_blank');
+                    }
+                  },
+                  icon: const Icon(Icons.open_in_new, size: 18),
+                  label: const Text('Review on Google'),
+                ),
+            ],
           ),
           const SizedBox(height: 8),
           Text(
-            'Share your experience to help other patients choose quality eye care.',
+            'Tell us about your visit — we read every message and appreciate your feedback.',
             textAlign: TextAlign.center,
             style: theme.textTheme.bodySmall?.copyWith(
               color: theme.colorScheme.onSurface.withValues(alpha: 0.65),
@@ -1092,139 +1226,107 @@ class LocationsSection extends StatelessWidget {
                   : null);
 
           return Padding(
-            padding: const EdgeInsets.only(bottom: 32),
-            child: Flex(
-              direction: isWide ? Axis.horizontal : Axis.vertical,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  flex: 3,
-                  child: HoverLift(
-                    child: Card(
-                      elevation: 2,
-                      shadowColor: theme.colorScheme.primary.withValues(alpha: 0.15),
-                      child: Padding(
-                        padding: const EdgeInsets.all(28),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: Text(loc['name'] as String? ?? '', style: theme.textTheme.titleLarge),
-                                ),
-                                if (loc['is_primary'] == true) ...[
-                                  const SizedBox(width: 8),
-                                  _Badge(text: 'Primary', outlined: true),
-                                ],
-                              ],
-                            ),
-                            if (loc['consultation_days'] != null) ...[
-                              const SizedBox(height: 12),
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                                decoration: BoxDecoration(
-                                  color: theme.colorScheme.secondary.withValues(alpha: 0.12),
-                                  borderRadius: BorderRadius.circular(10),
-                                ),
-                                child: Row(
-                                  children: [
-                                    Icon(Icons.event_available, size: 18, color: theme.colorScheme.secondary),
-                                    const SizedBox(width: 8),
-                                    Expanded(
-                                      child: Text(
-                                        'Consultation: ${loc['consultation_days']}',
-                                        style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                            const SizedBox(height: 16),
-                            _infoLine(context, Icons.location_on, loc['address'] as String? ?? ''),
-                            if (loc['phone'] != null) ...[
-                              const SizedBox(height: 10),
-                              _infoLine(context, Icons.phone, loc['phone'] as String),
-                            ],
-                            if (hours.isNotEmpty) ...[
-                              const SizedBox(height: 20),
-                              Text('Hours', style: theme.textTheme.titleSmall),
-                              const SizedBox(height: 10),
-                              ...hours.map(
-                                (h) => Padding(
-                                  padding: const EdgeInsets.only(bottom: 6),
-                                  child: Row(
-                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                    children: [
-                                      Text(h['days'] as String? ?? ''),
-                                      Text(h['hours'] as String? ?? ''),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ],
-                            if (mapUrl != null) ...[
-                              const SizedBox(height: 20),
-                              OutlinedButton.icon(
-                                onPressed: () => _openMap(mapUrl),
-                                icon: const Icon(Icons.map_outlined, size: 18),
-                                label: const Text('Open in Google Maps'),
-                              ),
-                            ],
+            padding: const EdgeInsets.only(bottom: 24),
+            child: HoverLift(
+              child: Card(
+                elevation: 2,
+                shadowColor: theme.colorScheme.primary.withValues(alpha: 0.15),
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(loc['name'] as String? ?? '', style: theme.textTheme.titleLarge),
+                          ),
+                          if (loc['is_primary'] == true) ...[
+                            const SizedBox(width: 8),
+                            _Badge(text: 'Primary', outlined: true),
                           ],
-                        ),
+                        ],
                       ),
-                    ),
-                  ),
-                ),
-                if (isWide) const SizedBox(width: 28),
-                  if (embedUrl != null)
-                    Expanded(
-                      flex: 4,
-                      child: Padding(
-                        padding: EdgeInsets.only(top: isWide ? 0 : 20),
-                        child: MouseRegion(
-                          cursor: SystemMouseCursors.click,
-                          child: GestureDetector(
-                            onTap: () => _openMap(mapUrl),
-                            child: Stack(
+                      if (loc['consultation_days'] != null) ...[
+                        const SizedBox(height: 12),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                          decoration: BoxDecoration(
+                            color: theme.colorScheme.secondary.withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Row(
+                            children: [
+                              Icon(Icons.event_available, size: 18, color: theme.colorScheme.secondary),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  'Consultation: ${loc['consultation_days']}',
+                                  style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 16),
+                      _infoLine(context, Icons.location_on, loc['address'] as String? ?? ''),
+                      if (loc['phone'] != null) ...[
+                        const SizedBox(height: 10),
+                        _infoLine(context, Icons.phone, loc['phone'] as String),
+                      ],
+                      if (hours.isNotEmpty) ...[
+                        const SizedBox(height: 16),
+                        Text('Hours', style: theme.textTheme.titleSmall),
+                        const SizedBox(height: 8),
+                        ...hours.map(
+                          (h) => Padding(
+                            padding: const EdgeInsets.only(bottom: 4),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                buildIframeEmbed(
-                                  url: embedUrl,
-                                  viewType: 'map-${loc['id'] ?? loc['name']}',
-                                  aspectRatio: 16 / 11,
-                                ),
-                                Positioned(
-                                  right: 12,
-                                  bottom: 12,
-                                  child: DecoratedBox(
-                                    decoration: BoxDecoration(
-                                      color: theme.colorScheme.primary.withValues(alpha: 0.88),
-                                      borderRadius: BorderRadius.circular(8),
-                                    ),
-                                    child: const Padding(
-                                      padding: EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                                      child: Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          Icon(Icons.open_in_new, color: Colors.white, size: 14),
-                                          SizedBox(width: 6),
-                                          Text('Google Maps', style: TextStyle(color: Colors.white, fontSize: 12)),
-                                        ],
-                                      ),
-                                    ),
-                                  ),
-                                ),
+                                Text(h['days'] as String? ?? ''),
+                                Text(h['hours'] as String? ?? ''),
                               ],
                             ),
                           ),
                         ),
-                      ),
-                    ),
-                ],
+                      ],
+                      if (mapUrl != null) ...[
+                        const SizedBox(height: 16),
+                        OutlinedButton.icon(
+                          onPressed: () => _openMap(mapUrl),
+                          icon: const Icon(Icons.map_outlined, size: 18),
+                          label: const Text('Open in Google Maps'),
+                        ),
+                      ],
+                      if (embedUrl != null) ...[
+                        const SizedBox(height: 16),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(10),
+                          child: SizedBox(
+                            height: 140,
+                            width: double.infinity,
+                            child: MouseRegion(
+                              cursor: SystemMouseCursors.click,
+                              child: GestureDetector(
+                                onTap: () => _openMap(mapUrl),
+                                child: buildIframeEmbed(
+                                  url: embedUrl,
+                                  viewType: 'map-${loc['id'] ?? loc['name']}',
+                                  aspectRatio: 3 / 1,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
               ),
-            );
+            ),
+          );
         }).toList(),
       ),
     );

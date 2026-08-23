@@ -445,23 +445,254 @@ class _SectionsPanelState extends ConsumerState<SectionsPanel> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text('Page Sections', style: Theme.of(context).textTheme.headlineMedium),
+        const SizedBox(height: 8),
+        Text(
+          'Toggle visibility, edit headings, then open Manage Content to edit that section\'s data.',
+          style: Theme.of(context).textTheme.bodyMedium,
+        ),
         const SizedBox(height: 16),
-        ..._sections.map((s) {
-          return Card(
-            margin: const EdgeInsets.only(bottom: 8),
-            child: SwitchListTile(
-              title: Text('${s['title']} (${s['key']})'),
-              subtitle: Text(s['subtitle']?.toString() ?? ''),
-              value: s['visible'] as bool? ?? true,
-              onChanged: (v) async {
-                await ref.read(adminApiClientProvider).updateSection(s['id'] as int, {'visible': v});
-                await _load();
-                ref.invalidate(adminPageProvider);
-              },
-            ),
-          );
-        }),
+        ..._sections.map((s) => _SectionEditorCard(section: s, onChanged: _load)),
       ],
+    );
+  }
+}
+
+class _SectionEditorCard extends ConsumerStatefulWidget {
+  const _SectionEditorCard({required this.section, required this.onChanged});
+
+  final Map<String, dynamic> section;
+  final Future<void> Function() onChanged;
+
+  @override
+  ConsumerState<_SectionEditorCard> createState() => _SectionEditorCardState();
+}
+
+class _SectionEditorCardState extends ConsumerState<_SectionEditorCard> {
+  late final TextEditingController _title;
+  late final TextEditingController _subtitle;
+  bool _expanded = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _title = TextEditingController(text: widget.section['title']?.toString() ?? '');
+    _subtitle = TextEditingController(text: widget.section['subtitle']?.toString() ?? '');
+  }
+
+  @override
+  void dispose() {
+    _title.dispose();
+    _subtitle.dispose();
+    super.dispose();
+  }
+
+  Future<void> _saveMeta() async {
+    await ref.read(adminApiClientProvider).updateSection(widget.section['id'] as int, {
+      'title': _title.text.trim(),
+      'subtitle': _subtitle.text.trim().isEmpty ? null : _subtitle.text.trim(),
+    });
+    await widget.onChanged();
+    ref.invalidate(adminPageProvider);
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Section headings saved')));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final key = widget.section['key'] as String? ?? '';
+    final manage = adminSectionForPageKey(key);
+
+    return Card(
+      margin: const EdgeInsets.only(bottom: 10),
+      child: Column(
+        children: [
+          SwitchListTile(
+            title: Text('${widget.section['title']} ($key)'),
+            subtitle: Text(widget.section['subtitle']?.toString() ?? 'No subtitle'),
+            value: widget.section['visible'] as bool? ?? true,
+            onChanged: (v) async {
+              await ref.read(adminApiClientProvider).updateSection(widget.section['id'] as int, {'visible': v});
+              await widget.onChanged();
+              ref.invalidate(adminPageProvider);
+            },
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+            child: Row(
+              children: [
+                TextButton.icon(
+                  onPressed: () => setState(() => _expanded = !_expanded),
+                  icon: Icon(_expanded ? Icons.expand_less : Icons.edit_outlined, size: 18),
+                  label: Text(_expanded ? 'Hide editor' : 'Edit headings'),
+                ),
+                if (manage != null) ...[
+                  const SizedBox(width: 8),
+                  FilledButton.tonalIcon(
+                    onPressed: () => ref.read(adminSectionProvider.notifier).state = manage,
+                    icon: const Icon(Icons.open_in_new, size: 18),
+                    label: Text('Manage ${adminSectionLabel(manage)}'),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          if (_expanded)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+              child: Column(
+                children: [
+                  TextField(controller: _title, decoration: const InputDecoration(labelText: 'Section Title')),
+                  const SizedBox(height: 10),
+                  TextField(controller: _subtitle, decoration: const InputDecoration(labelText: 'Section Subtitle')),
+                  const SizedBox(height: 12),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: ElevatedButton(onPressed: _saveMeta, child: const Text('Save Headings')),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class ThemePalettePanel extends ConsumerStatefulWidget {
+  const ThemePalettePanel({super.key});
+
+  @override
+  ConsumerState<ThemePalettePanel> createState() => _ThemePalettePanelState();
+}
+
+class _ThemePaletteOption {
+  const _ThemePaletteOption(this.name, this.primary, this.accent, this.background);
+
+  final String name;
+  final String primary;
+  final String accent;
+  final String background;
+}
+
+class _ThemePalettePanelState extends ConsumerState<ThemePalettePanel> {
+  static const _palettes = [
+    _ThemePaletteOption('Medical Blue', '#0D3B66', '#00B4D8', '#F0F8FF'),
+    _ThemePaletteOption('Navy & Gold', '#0B2F69', '#C9A227', '#FAF8F5'),
+    _ThemePaletteOption('Teal Clinic', '#0F4C5C', '#1DB9AA', '#F4FBFA'),
+    _ThemePaletteOption('Deep Indigo', '#1B1B4B', '#7B68EE', '#F5F5FF'),
+    _ThemePaletteOption('Forest Care', '#1B4332', '#52B788', '#F6FBF8'),
+    _ThemePaletteOption('Warm Professional', '#5C3D2E', '#E09F3E', '#FFF8F0'),
+  ];
+
+  String? _selected;
+  bool _loaded = false;
+
+  Future<void> _apply(_ThemePaletteOption palette) async {
+    setState(() => _selected = palette.name);
+    await ref.read(adminApiClientProvider).updateSettings('theme', {
+      'primary_color': palette.primary,
+      'accent_color': palette.accent,
+      'background_color': palette.background,
+    });
+    ref.invalidate(adminPageProvider);
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Applied "${palette.name}" theme')));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final pageAsync = ref.watch(adminPageProvider);
+    return pageAsync.when(
+      loading: () => const CircularProgressIndicator(),
+      error: (e, _) => Text('$e'),
+      data: (page) {
+        final theme = page['theme'] as Map<String, dynamic>? ?? {};
+        if (!_loaded) {
+          final currentPrimary = theme['primary_color'] as String? ?? '';
+          for (final p in _palettes) {
+            if (p.primary.toUpperCase() == currentPrimary.toUpperCase()) {
+              _selected = p.name;
+              break;
+            }
+          }
+          _loaded = true;
+        }
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Theme Palette', style: Theme.of(context).textTheme.headlineMedium),
+            const SizedBox(height: 8),
+            Text('Pick a color palette — changes apply to the public site after you publish.', style: Theme.of(context).textTheme.bodyMedium),
+            const SizedBox(height: 20),
+            Wrap(
+              spacing: 16,
+              runSpacing: 16,
+              children: _palettes.map((palette) {
+                final selected = _selected == palette.name;
+                return InkWell(
+                  onTap: () => _apply(palette),
+                  borderRadius: BorderRadius.circular(14),
+                  child: Container(
+                    width: 200,
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color: selected ? Theme.of(context).colorScheme.primary : Colors.black12,
+                        width: selected ? 2.5 : 1,
+                      ),
+                      color: Colors.white,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            _Swatch(color: palette.primary),
+                            const SizedBox(width: 6),
+                            _Swatch(color: palette.accent),
+                            const SizedBox(width: 6),
+                            _Swatch(color: palette.background),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        Text(palette.name, style: Theme.of(context).textTheme.titleSmall),
+                        if (selected)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 6),
+                            child: Text('Active', style: TextStyle(color: Theme.of(context).colorScheme.secondary, fontSize: 12)),
+                          ),
+                      ],
+                    ),
+                  ),
+                );
+              }).toList(),
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _Swatch extends StatelessWidget {
+  const _Swatch({required this.color});
+
+  final String color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 28,
+      height: 28,
+      decoration: BoxDecoration(
+        color: Color(int.parse(color.replaceAll('#', 'FF'), radix: 16)),
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(color: Colors.black12),
+      ),
     );
   }
 }
@@ -837,16 +1068,7 @@ Widget buildAdminPanel(AdminSection section) {
           AdminField('form_success_message', 'Form Success Message'),
         ],
       ),
-    AdminSection.theme => SingletonSettingsPanel(
-        title: 'Theme Colors',
-        settingsPath: 'theme',
-        dataSelector: (p) => p['theme'] as Map<String, dynamic>? ?? {},
-        fields: const [
-          AdminField('primary_color', 'Primary Color (#hex)'),
-          AdminField('accent_color', 'Accent Color (#hex)'),
-          AdminField('background_color', 'Background Color (#hex)'),
-        ],
-      ),
+    AdminSection.theme => const ThemePalettePanel(),
     AdminSection.cta => SingletonSettingsPanel(
         title: 'CTA Banner',
         settingsPath: 'cta-settings',

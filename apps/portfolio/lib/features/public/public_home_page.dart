@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:portfolio/features/public/providers/page_provider.dart';
 import 'package:portfolio/features/public/widgets/section_navigator.dart';
-import 'package:portfolio/features/public/widgets/site_navigation.dart';
+import 'package:portfolio/features/public/widgets/section_scroll.dart';
+import 'package:portfolio/features/public/widgets/premium_site_header.dart';
 import 'package:portfolio/features/public/widgets/section_widgets.dart';
 
 class PublicHomePage extends ConsumerStatefulWidget {
@@ -43,16 +44,17 @@ class _PublicHomePageState extends ConsumerState<PublicHomePage> {
 
   void _scrollToSection(String target, {int attempt = 0}) {
     final normalized = normalizeSectionTarget(target);
+
+    if (normalized == 'hero') {
+      _scrollToTop();
+      return;
+    }
+
     final key = _sectionKeys[normalized];
     final context = key?.currentContext;
 
-    if (context != null) {
-      Scrollable.ensureVisible(
-        context,
-        duration: const Duration(milliseconds: 650),
-        curve: Curves.easeInOutCubic,
-        alignment: 0.06,
-      );
+    if (context != null && _scrollController.hasClients) {
+      scrollContextIntoView(context, _scrollController);
       return;
     }
 
@@ -65,11 +67,7 @@ class _PublicHomePageState extends ConsumerState<PublicHomePage> {
 
     if (_scrollController.hasClients) {
       final extent = _scrollController.position.maxScrollExtent;
-      final offset = normalized == 'hero'
-          ? 0.0
-          : normalized == 'contact_form'
-              ? extent
-              : extent * 0.5;
+      final offset = normalized == 'contact_form' ? extent : extent * 0.5;
       _scrollController.animateTo(
         offset,
         duration: const Duration(milliseconds: 650),
@@ -172,8 +170,9 @@ class _PublicPageContent extends StatelessWidget {
         controller: scrollController,
         slivers: [
           if (demoActive) const SliverToBoxAdapter(child: DemoBanner()),
-          SiteNavigation(
+          PremiumSiteHeader(
             site: site,
+            profile: page['profile'] as Map<String, dynamic>? ?? {},
             navigation: navigation,
             contact: contact,
             onNavigate: onNavigate,

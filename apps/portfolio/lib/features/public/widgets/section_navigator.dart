@@ -30,6 +30,8 @@ String normalizeSectionTarget(String target) {
     'contact' => 'contact_form',
     'media' => 'media_videos',
     'videos' => 'media_videos',
+    'review' => 'testimonials',
+    'reviews' => 'testimonials',
     _ => key,
   };
 }
