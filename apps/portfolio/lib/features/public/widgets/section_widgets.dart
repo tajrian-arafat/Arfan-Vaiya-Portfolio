@@ -5,6 +5,7 @@ import 'package:portfolio/core/theme/app_decorations.dart';
 import 'package:portfolio/core/web/iframe_embed.dart';
 import 'package:portfolio/core/widgets/branded_image.dart';
 import 'package:portfolio/features/public/providers/page_provider.dart';
+import 'package:portfolio/features/public/widgets/interactive_effects.dart';
 import 'package:portfolio/features/public/widgets/section_navigator.dart';
 import 'package:portfolio/features/public/widgets/site_navigation.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -519,6 +520,7 @@ class _ServiceCardState extends State<_ServiceCard> {
     return MouseRegion(
       onEnter: (_) => setState(() => _hovered = true),
       onExit: (_) => setState(() => _hovered = false),
+      cursor: SystemMouseCursors.click,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
         transform: Matrix4.translationValues(0, _hovered ? -6 : 0, 0),
@@ -780,6 +782,8 @@ class _TestimonialsSectionState extends State<TestimonialsSection> {
   @override
   Widget build(BuildContext context) {
     final items = (widget.page['testimonials'] as List<dynamic>? ?? []).cast<Map<String, dynamic>>();
+    final contact = widget.page['contact'] as Map<String, dynamic>? ?? {};
+    final reviewUrl = contact['review_url'] as String?;
     final theme = Theme.of(context);
 
     return SectionShell(
@@ -799,7 +803,9 @@ class _TestimonialsSectionState extends State<TestimonialsSection> {
               onPageChanged: (i) => setState(() => _index = i),
               itemBuilder: (context, index) => Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 8),
-                child: _TestimonialCard(testimonial: items[index]),
+                child: HoverLiftCard(
+                  child: _TestimonialCard(testimonial: items[index]),
+                ),
               ),
             ),
           ),
@@ -818,6 +824,34 @@ class _TestimonialsSectionState extends State<TestimonialsSection> {
                 ),
               );
             }),
+          ),
+          const SizedBox(height: 28),
+          ElevatedButton.icon(
+            onPressed: () async {
+              if (reviewUrl != null && reviewUrl.isNotEmpty) {
+                final uri = Uri.parse(reviewUrl);
+                if (await canLaunchUrl(uri)) {
+                  await launchUrl(uri, webOnlyWindowName: '_blank');
+                }
+              } else {
+                widget.onNavigate?.call('contact_form');
+              }
+            },
+            icon: const Icon(Icons.rate_review_outlined),
+            label: const Text('Leave a Review'),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: theme.colorScheme.secondary,
+              foregroundColor: Colors.white,
+              padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 16),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Share your experience to help other patients choose quality eye care.',
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurface.withValues(alpha: 0.65),
+            ),
           ),
         ],
       ),
@@ -1013,10 +1047,19 @@ class LocationsSection extends StatelessWidget {
   final Map<String, dynamic> section;
   final NavigateCallback? onNavigate;
 
+  Future<void> _openMap(String? url) async {
+    if (url == null || url.isEmpty) return;
+    final uri = Uri.parse(url);
+    if (await canLaunchUrl(uri)) {
+      await launchUrl(uri, webOnlyWindowName: '_blank');
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final locations = (page['locations'] as List<dynamic>? ?? []).cast<Map<String, dynamic>>();
     final isWide = MediaQuery.sizeOf(context).width > 800;
+    final theme = Theme.of(context);
 
     return SectionShell(
       id: 'locations',
@@ -1026,68 +1069,145 @@ class LocationsSection extends StatelessWidget {
       child: Column(
         children: locations.map((loc) {
           final hours = (loc['hours'] as List<dynamic>? ?? []).cast<Map<String, dynamic>>();
+          final mapUrl = loc['map_url'] as String? ??
+              (loc['address'] != null
+                  ? 'https://www.google.com/maps/search/?api=1&query=${Uri.encodeComponent(loc['address'] as String)}'
+                  : null);
+          final embedUrl = loc['map_embed_url'] as String? ??
+              (loc['address'] != null
+                  ? 'https://maps.google.com/maps?q=${Uri.encodeComponent(loc['address'] as String)}&hl=en&z=16&output=embed'
+                  : null);
+
           return Padding(
             padding: const EdgeInsets.only(bottom: 32),
-            child: Flex(
-              direction: isWide ? Axis.horizontal : Axis.vertical,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  flex: 3,
-                  child: Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(28),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Text(loc['name'] as String? ?? '', style: Theme.of(context).textTheme.titleLarge),
-                              if (loc['is_primary'] == true) ...[
-                                const SizedBox(width: 8),
-                                _Badge(text: 'Primary', outlined: true),
+            child: HoverLiftCard(
+              child: Flex(
+                direction: isWide ? Axis.horizontal : Axis.vertical,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    flex: 3,
+                    child: Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(28),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Text(loc['name'] as String? ?? '', style: theme.textTheme.titleLarge),
+                                ),
+                                if (loc['is_primary'] == true) ...[
+                                  const SizedBox(width: 8),
+                                  _Badge(text: 'Primary', outlined: true),
+                                ],
                               ],
-                            ],
-                          ),
-                          const SizedBox(height: 16),
-                          _infoLine(context, Icons.location_on, loc['address'] as String? ?? ''),
-                          if (loc['phone'] != null) ...[
-                            const SizedBox(height: 10),
-                            _infoLine(context, Icons.phone, loc['phone'] as String),
-                          ],
-                          if (hours.isNotEmpty) ...[
-                            const SizedBox(height: 20),
-                            Text('Hours', style: Theme.of(context).textTheme.titleSmall),
-                            const SizedBox(height: 10),
-                            ...hours.map(
-                              (h) => Padding(
-                                padding: const EdgeInsets.only(bottom: 6),
+                            ),
+                            if (loc['consultation_days'] != null) ...[
+                              const SizedBox(height: 12),
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                                decoration: BoxDecoration(
+                                  color: theme.colorScheme.secondary.withValues(alpha: 0.12),
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
                                 child: Row(
-                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                  children: [Text(h['days'] as String? ?? ''), Text(h['hours'] as String? ?? '')],
+                                  children: [
+                                    Icon(Icons.event_available, size: 18, color: theme.colorScheme.secondary),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: Text(
+                                        'Consultation: ${loc['consultation_days']}',
+                                        style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ),
-                            ),
+                            ],
+                            const SizedBox(height: 16),
+                            _infoLine(context, Icons.location_on, loc['address'] as String? ?? ''),
+                            if (loc['phone'] != null) ...[
+                              const SizedBox(height: 10),
+                              _infoLine(context, Icons.phone, loc['phone'] as String),
+                            ],
+                            if (hours.isNotEmpty) ...[
+                              const SizedBox(height: 20),
+                              Text('Hours', style: theme.textTheme.titleSmall),
+                              const SizedBox(height: 10),
+                              ...hours.map(
+                                (h) => Padding(
+                                  padding: const EdgeInsets.only(bottom: 6),
+                                  child: Row(
+                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      Text(h['days'] as String? ?? ''),
+                                      Text(h['hours'] as String? ?? ''),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ],
+                            if (mapUrl != null) ...[
+                              const SizedBox(height: 20),
+                              OutlinedButton.icon(
+                                onPressed: () => _openMap(mapUrl),
+                                icon: const Icon(Icons.map_outlined, size: 18),
+                                label: const Text('Open in Google Maps'),
+                              ),
+                            ],
                           ],
-                        ],
+                        ),
                       ),
                     ),
                   ),
-                ),
-                if (isWide) const SizedBox(width: 28),
-                if (loc['map_embed_url'] != null)
-                  Expanded(
-                    flex: 4,
-                    child: Padding(
-                      padding: EdgeInsets.only(top: isWide ? 0 : 20),
-                      child: buildIframeEmbed(
-                        url: loc['map_embed_url'] as String,
-                        viewType: 'map-${loc['id'] ?? loc['name']}',
-                        aspectRatio: 16 / 11,
+                  if (isWide) const SizedBox(width: 28),
+                  if (embedUrl != null)
+                    Expanded(
+                      flex: 4,
+                      child: Padding(
+                        padding: EdgeInsets.only(top: isWide ? 0 : 20),
+                        child: MouseRegion(
+                          cursor: SystemMouseCursors.click,
+                          child: GestureDetector(
+                            onTap: () => _openMap(mapUrl),
+                            child: Stack(
+                              children: [
+                                buildIframeEmbed(
+                                  url: embedUrl,
+                                  viewType: 'map-${loc['id'] ?? loc['name']}',
+                                  aspectRatio: 16 / 11,
+                                ),
+                                Positioned(
+                                  right: 12,
+                                  bottom: 12,
+                                  child: DecoratedBox(
+                                    decoration: BoxDecoration(
+                                      color: theme.colorScheme.primary.withValues(alpha: 0.88),
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    child: const Padding(
+                                      padding: EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Icon(Icons.open_in_new, color: Colors.white, size: 14),
+                                          SizedBox(width: 6),
+                                          Text('Google Maps', style: TextStyle(color: Colors.white, fontSize: 12)),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
                       ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
           );
         }).toList(),

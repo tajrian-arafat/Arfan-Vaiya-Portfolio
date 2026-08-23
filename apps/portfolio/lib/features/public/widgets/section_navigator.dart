@@ -24,10 +24,12 @@ class SectionNavigator extends InheritedWidget {
 
 /// Normalizes section keys used by CMS settings and navigation targets.
 String normalizeSectionTarget(String target) {
-  return switch (target) {
+  final key = target.trim();
+  return switch (key.toLowerCase()) {
+    'home' => 'hero',
     'contact' => 'contact_form',
     'media' => 'media_videos',
     'videos' => 'media_videos',
-    _ => target,
+    _ => key,
   };
 }

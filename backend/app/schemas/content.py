@@ -171,6 +171,8 @@ class LocationCreate(BaseModel):
     name: str
     address: str
     map_embed_url: str | None = None
+    map_url: str | None = None
+    consultation_days: str | None = None
     hours: list[dict[str, str]] | None = None
     phone: str | None = None
     is_primary: bool = False
@@ -182,6 +184,8 @@ class LocationUpdate(BaseModel):
     name: str | None = None
     address: str | None = None
     map_embed_url: str | None = None
+    map_url: str | None = None
+    consultation_days: str | None = None
     hours: list[dict[str, str]] | None = None
     phone: str | None = None
     is_primary: bool | None = None
@@ -193,6 +197,7 @@ class ContactSettingsUpdate(BaseModel):
     phone: str | None = None
     email: str | None = None
     whatsapp: str | None = None
+    review_url: str | None = None
     form_enabled: bool | None = None
     form_success_message: str | None = None
     notification_email: str | None = None

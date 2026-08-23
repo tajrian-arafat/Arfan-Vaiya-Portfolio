@@ -246,7 +246,9 @@ def seed_demo_content(db: Session) -> None:
         Location(
             name="Vision Care Eye Clinic — Main Chamber",
             address="House 12, Road 5, Dhanmondi, Dhaka 1205, Bangladesh",
-            map_embed_url="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3022.215!2d-73.987!3d40.748!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x89c259a9b3117469%3A0xd134e199a405a163!2sEmpire%20State%20Building!5e0!3m2!1sen!2sus!4v1000000000000!5m2!1sen!2sus",
+            map_embed_url="https://maps.google.com/maps?q=23.7461,90.3745&hl=en&z=16&output=embed",
+            map_url="https://www.google.com/maps/search/?api=1&query=23.7461,90.3745",
+            consultation_days="Monday, Tuesday, Thursday, Friday",
             hours=[
                 {"days": "Mon — Fri", "hours": "9:00 AM — 5:00 PM"},
                 {"days": "Saturday", "hours": "Closed"},
@@ -258,12 +260,48 @@ def seed_demo_content(db: Session) -> None:
             published_at=datetime.now(UTC),
         )
     )
+    db.add(
+        Location(
+            name="Square Hospital — Outpatient Eye Clinic",
+            address="18/F, West Panthapath, Dhaka 1205, Bangladesh",
+            map_embed_url="https://maps.google.com/maps?q=23.7516,90.3878&hl=en&z=16&output=embed",
+            map_url="https://www.google.com/maps/search/?api=1&query=Square+Hospital+Dhaka",
+            consultation_days="Wednesday & Saturday",
+            hours=[
+                {"days": "Wednesday", "hours": "2:00 PM — 6:00 PM"},
+                {"days": "Saturday", "hours": "10:00 AM — 1:00 PM"},
+            ],
+            phone="+880 1712-345678",
+            is_primary=False,
+            sort_order=1,
+            status=ContentStatus.PUBLISHED.value,
+            published_at=datetime.now(UTC),
+        )
+    )
+    db.add(
+        Location(
+            name="Mirpur Diagnostic & Eye Centre",
+            address="Plot 7, Section 10, Mirpur, Dhaka 1216, Bangladesh",
+            map_embed_url="https://maps.google.com/maps?q=23.8067,90.3683&hl=en&z=16&output=embed",
+            map_url="https://www.google.com/maps/search/?api=1&query=Mirpur+Section+10+Dhaka",
+            consultation_days="Sunday only",
+            hours=[
+                {"days": "Sunday", "hours": "4:00 PM — 8:00 PM"},
+            ],
+            phone="+880 1712-345678",
+            is_primary=False,
+            sort_order=2,
+            status=ContentStatus.PUBLISHED.value,
+            published_at=datetime.now(UTC),
+        )
+    )
 
     db.add(
         ContactSettings(
             phone="+880 1712-345678",
             email="dr.arfanullah@visioncare.example",
             whatsapp="+8801712345678",
+            review_url="https://www.google.com/maps/search/?api=1&query=Vision+Care+Eye+Clinic+Dhanmondi+Dhaka",
             form_enabled=True,
             notification_email="admin@example.com",
             status=ContentStatus.PUBLISHED.value,

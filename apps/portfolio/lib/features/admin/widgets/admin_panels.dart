@@ -383,6 +383,8 @@ class SectionsPanel extends ConsumerStatefulWidget {
 
 class _SectionsPanelState extends ConsumerState<SectionsPanel> {
   List<Map<String, dynamic>> _sections = [];
+  bool _loading = true;
+  String? _error;
 
   @override
   void initState() {
@@ -391,12 +393,54 @@ class _SectionsPanelState extends ConsumerState<SectionsPanel> {
   }
 
   Future<void> _load() async {
-    final rows = await ref.read(adminApiClientProvider).listSections();
-    setState(() => _sections = rows.cast<Map<String, dynamic>>());
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final rows = await ref.read(adminApiClientProvider).listSections();
+      setState(() {
+        _sections = rows.cast<Map<String, dynamic>>();
+        _loading = false;
+      });
+    } catch (e) {
+      setState(() {
+        _error = e.toString();
+        _loading = false;
+      });
+    }
   }
 
   @override
   Widget build(BuildContext context) {
+    if (_loading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (_error != null) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Page Sections', style: Theme.of(context).textTheme.headlineMedium),
+          const SizedBox(height: 16),
+          Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+          const SizedBox(height: 12),
+          ElevatedButton(onPressed: _load, child: const Text('Retry')),
+        ],
+      );
+    }
+    if (_sections.isEmpty) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Page Sections', style: Theme.of(context).textTheme.headlineMedium),
+          const SizedBox(height: 16),
+          const Text('No sections found. Reseed demo content from the backend CLI.'),
+          const SizedBox(height: 12),
+          ElevatedButton(onPressed: _load, child: const Text('Refresh')),
+        ],
+      );
+    }
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -758,14 +802,18 @@ Widget buildAdminPanel(AdminSection section) {
         ],
       ),
     AdminSection.locations => AdminResourcePanel(
-        title: 'Locations',
+        title: 'Consultation Locations',
         resourcePath: 'locations',
         titleField: 'name',
+        subtitleBuilder: (item) =>
+            '${item['consultation_days'] ?? 'No days set'} • ${item['address'] ?? ''}',
         fields: const [
-          AdminField('name', 'Name'),
-          AdminField('address', 'Address', multiline: true),
+          AdminField('name', 'Clinic / Chamber Name'),
+          AdminField('address', 'Full Address', multiline: true),
+          AdminField('consultation_days', 'Consultation Days (e.g. Monday, Wednesday)'),
           AdminField('phone', 'Phone'),
           AdminField('map_embed_url', 'Google Maps Embed URL'),
+          AdminField('map_url', 'Google Maps Link (opens in app/browser)'),
         ],
       ),
     AdminSection.navigation => AdminResourcePanel(
@@ -785,6 +833,7 @@ Widget buildAdminPanel(AdminSection section) {
           AdminField('phone', 'Phone'),
           AdminField('email', 'Email'),
           AdminField('whatsapp', 'WhatsApp'),
+          AdminField('review_url', 'Patient Review URL (Google Maps / review page)'),
           AdminField('form_success_message', 'Form Success Message'),
         ],
       ),
