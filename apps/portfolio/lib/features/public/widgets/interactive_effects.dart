@@ -82,7 +82,7 @@ class _InteractiveTapTargetState extends State<InteractiveTapTarget> {
           duration: const Duration(milliseconds: 180),
           curve: Curves.easeOut,
           transform: widget.hoverLift && _hovered
-              ? (Matrix4.identity()..translateByDouble(0, -3, 0))
+              ? (Matrix4.identity()..setTranslationRaw(0, -3, 0))
               : Matrix4.identity(),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(widget.borderRadius),
@@ -135,7 +135,7 @@ class _HoverLiftCardState extends State<HoverLiftCard> {
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 200),
           padding: widget.padding,
-          transform: _hovered ? (Matrix4.identity()..translateByDouble(0, -4, 0)) : Matrix4.identity(),
+          transform: _hovered ? (Matrix4.identity()..setTranslationRaw(0, -4, 0)) : Matrix4.identity(),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(16),
             boxShadow: _hovered
