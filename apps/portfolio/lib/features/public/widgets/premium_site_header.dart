@@ -171,6 +171,11 @@ class _CompactHeader extends StatelessWidget {
           onBook: () => onNavigate('contact_form'),
         ),
         IconButton(
+          tooltip: 'Admin Login',
+          icon: Icon(Icons.admin_panel_settings_outlined, color: Theme.of(context).colorScheme.primary),
+          onPressed: () => _openAdmin(),
+        ),
+        IconButton(
           icon: const Icon(Icons.menu),
           onPressed: () => _openMenu(context),
         ),
@@ -200,11 +205,27 @@ class _CompactHeader extends StatelessWidget {
               ),
               const SizedBox(height: 8),
               ElevatedButton(onPressed: () { Navigator.pop(ctx); onNavigate('testimonials'); }, child: const Text('Leave Review')),
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                onPressed: () {
+                  Navigator.pop(ctx);
+                  _openAdmin();
+                },
+                icon: const Icon(Icons.admin_panel_settings_outlined),
+                label: const Text('Admin Login'),
+              ),
             ],
           ),
         ),
       ),
     );
+  }
+
+  Future<void> _openAdmin() async {
+    final uri = Uri.parse(AppConfig.resolveAdminUiUrl());
+    if (await canLaunchUrl(uri)) {
+      await launchUrl(uri, webOnlyWindowName: '_blank');
+    }
   }
 }
 
