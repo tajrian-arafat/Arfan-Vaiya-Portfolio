@@ -115,6 +115,23 @@ IconData adminSectionIcon(AdminSection section) => switch (section) {
       AdminSection.social => Icons.share,
     };
 
+/// Maps public page section keys to the admin panel that edits their content.
+AdminSection? adminSectionForPageKey(String key) => switch (key) {
+      'hero' || 'about' => AdminSection.profile,
+      'contact_strip' || 'contact_form' => AdminSection.contact,
+      'statistics' => AdminSection.statistics,
+      'services' => AdminSection.services,
+      'qualifications' => AdminSection.qualifications,
+      'experience' => AdminSection.experience,
+      'organizations' => AdminSection.organizations,
+      'media_videos' || 'videos' => AdminSection.videos,
+      'gallery' => AdminSection.gallery,
+      'testimonials' => AdminSection.testimonials,
+      'locations' => AdminSection.locations,
+      'cta_banner' => AdminSection.cta,
+      _ => null,
+    };
+
 final loginProvider = AsyncNotifierProvider<LoginNotifier, void>(LoginNotifier.new);
 
 class LoginNotifier extends AsyncNotifier<void> {
