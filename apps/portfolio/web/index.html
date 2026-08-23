@@ -31,16 +31,70 @@
 
   <title>Portfolio — Professional Personal Brand</title>
   <link rel="manifest" href="manifest.json">
+  <style>
+    html, body { margin: 0; height: 100%; }
+    .ic-dot, .ic-ring {
+      position: fixed;
+      top: 0; left: 0;
+      pointer-events: none;
+      z-index: 2147483647;
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+      will-change: transform, width, height;
+    }
+    .ic-dot {
+      width: 6px;
+      height: 6px;
+      background: #0D3B66;
+    }
+    .ic-ring {
+      width: 28px;
+      height: 28px;
+      border: 1.5px solid rgba(13, 59, 102, 0.55);
+      transition: width 160ms ease, height 160ms ease, border-color 160ms ease, background 160ms ease;
+    }
+    .ic-ring.is-active {
+      width: 44px;
+      height: 44px;
+      border-color: rgba(0, 180, 216, 0.85);
+      background: rgba(0, 180, 216, 0.08);
+    }
+    @media (hover: none), (pointer: coarse) {
+      .ic-dot, .ic-ring { display: none; }
+    }
+  </style>
 </head>
 <body>
-  <!--
-    You can customize the "flutter_bootstrap.js" script.
-    This is useful to provide a custom configuration to the Flutter loader
-    or to give the user feedback during the initialization process.
-
-    For more details:
-    * https://docs.flutter.dev/platform-integration/web/initialization
-  -->
+  <div class="ic-ring" id="ic-ring" hidden></div>
+  <div class="ic-dot" id="ic-dot" hidden></div>
+  <script>
+    (function () {
+      var ring = document.getElementById('ic-ring');
+      var dot = document.getElementById('ic-dot');
+      if (!ring || !dot || window.matchMedia('(hover: none)').matches) return;
+      ring.hidden = false;
+      dot.hidden = false;
+      var x = 0, y = 0, rx = 0, ry = 0;
+      document.addEventListener('mousemove', function (e) {
+        x = e.clientX;
+        y = e.clientY;
+        dot.style.transform = 'translate(' + x + 'px,' + y + 'px) translate(-50%,-50%)';
+        var t = e.target;
+        var active = false;
+        try {
+          active = !!(t && t.closest && t.closest('a, button, [role="button"], input, textarea, select, label'));
+        } catch (_) {}
+        ring.classList.toggle('is-active', active);
+      }, { passive: true });
+      function tick() {
+        rx += (x - rx) * 0.22;
+        ry += (y - ry) * 0.22;
+        ring.style.transform = 'translate(' + rx + 'px,' + ry + 'px) translate(-50%,-50%)';
+        requestAnimationFrame(tick);
+      }
+      requestAnimationFrame(tick);
+    })();
+  </script>
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>

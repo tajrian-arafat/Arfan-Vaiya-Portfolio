@@ -583,6 +583,16 @@ class _ThemePalettePanelState extends ConsumerState<ThemePalettePanel> {
     _ThemePaletteOption('Deep Indigo', '#1B1B4B', '#7B68EE', '#F5F5FF'),
     _ThemePaletteOption('Forest Care', '#1B4332', '#52B788', '#F6FBF8'),
     _ThemePaletteOption('Warm Professional', '#5C3D2E', '#E09F3E', '#FFF8F0'),
+    _ThemePaletteOption('Ocean Breeze', '#1565C0', '#26C6DA', '#E3F2FD'),
+    _ThemePaletteOption('Royal Plum', '#4A1942', '#C77DFF', '#F8F0FC'),
+    _ThemePaletteOption('Slate & Coral', '#2C3E50', '#E07A5F', '#F7F4F1'),
+    _ThemePaletteOption('Ivory Emerald', '#1F4E3D', '#3DDC97', '#F3FFF8'),
+    _ThemePaletteOption('Midnight Cyan', '#0A1628', '#22D3EE', '#F0FDFF'),
+    _ThemePaletteOption('Sandstone', '#6D4C41', '#FFB74D', '#FFF8F1'),
+    _ThemePaletteOption('Charcoal Amber', '#212121', '#F4A261', '#FAFAF7'),
+    _ThemePaletteOption('Arctic Mint', '#134E4A', '#5EEAD4', '#F0FDFA'),
+    _ThemePaletteOption('Rose Clinic', '#6D2E4B', '#F472B6', '#FFF1F5'),
+    _ThemePaletteOption('Sky Professional', '#1E3A5F', '#60A5FA', '#F8FAFC'),
   ];
 
   String? _selected;
@@ -632,40 +642,44 @@ class _ThemePalettePanelState extends ConsumerState<ThemePalettePanel> {
               runSpacing: 16,
               children: _palettes.map((palette) {
                 final selected = _selected == palette.name;
-                return InkWell(
-                  onTap: () => _apply(palette),
-                  borderRadius: BorderRadius.circular(14),
-                  child: Container(
-                    width: 200,
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(
-                        color: selected ? Theme.of(context).colorScheme.primary : Colors.black12,
-                        width: selected ? 2.5 : 1,
-                      ),
-                      color: Colors.white,
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            _Swatch(color: palette.primary),
-                            const SizedBox(width: 6),
-                            _Swatch(color: palette.accent),
-                            const SizedBox(width: 6),
-                            _Swatch(color: palette.background),
-                          ],
+                return MouseRegion(
+                  cursor: SystemMouseCursors.click,
+                  child: InkWell(
+                    onTap: () => _apply(palette),
+                    borderRadius: BorderRadius.circular(14),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 180),
+                      width: 200,
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: selected ? Theme.of(context).colorScheme.primary : Colors.black12,
+                          width: selected ? 2.5 : 1,
                         ),
-                        const SizedBox(height: 12),
-                        Text(palette.name, style: Theme.of(context).textTheme.titleSmall),
-                        if (selected)
-                          Padding(
-                            padding: const EdgeInsets.only(top: 6),
-                            child: Text('Active', style: TextStyle(color: Theme.of(context).colorScheme.secondary, fontSize: 12)),
+                        color: Colors.white,
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              _Swatch(color: palette.primary),
+                              const SizedBox(width: 6),
+                              _Swatch(color: palette.accent),
+                              const SizedBox(width: 6),
+                              _Swatch(color: palette.background),
+                            ],
                           ),
-                      ],
+                          const SizedBox(height: 12),
+                          Text(palette.name, style: Theme.of(context).textTheme.titleSmall),
+                          if (selected)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 6),
+                              child: Text('Active', style: TextStyle(color: Theme.of(context).colorScheme.secondary, fontSize: 12)),
+                            ),
+                        ],
+                      ),
                     ),
                   ),
                 );
