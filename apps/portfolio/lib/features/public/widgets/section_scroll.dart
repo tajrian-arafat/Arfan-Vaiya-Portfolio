@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 Future<void> scrollContextIntoView(
   BuildContext context,
   ScrollController controller, {
-  double pinnedHeaderHeight = 72,
+  double pinnedHeaderHeight = 88,
   Duration duration = const Duration(milliseconds: 650),
   Curve curve = Curves.easeInOutCubic,
 }) async {

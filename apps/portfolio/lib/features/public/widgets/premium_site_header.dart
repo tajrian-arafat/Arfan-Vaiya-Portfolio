@@ -25,42 +25,6 @@ class PremiumSiteHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SliverPersistentHeader(
-      pinned: true,
-      delegate: _PremiumHeaderDelegate(
-        site: site,
-        profile: profile,
-        navigation: navigation,
-        contact: contact,
-        onNavigate: _navigate,
-      ),
-    );
-  }
-}
-
-class _PremiumHeaderDelegate extends SliverPersistentHeaderDelegate {
-  _PremiumHeaderDelegate({
-    required this.site,
-    required this.profile,
-    required this.navigation,
-    required this.contact,
-    required this.onNavigate,
-  });
-
-  final Map<String, dynamic> site;
-  final Map<String, dynamic> profile;
-  final List<Map<String, dynamic>> navigation;
-  final Map<String, dynamic> contact;
-  final void Function(String) onNavigate;
-
-  @override
-  double get minExtent => 76;
-
-  @override
-  double get maxExtent => 76;
-
-  @override
-  Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) {
     final width = MediaQuery.sizeOf(context).width;
     final isCompact = width < 960;
     final theme = Theme.of(context);
@@ -68,36 +32,35 @@ class _PremiumHeaderDelegate extends SliverPersistentHeaderDelegate {
     final specialty = profile['professional_title'] as String? ?? 'Consultant Ophthalmologist';
 
     return Material(
-      elevation: overlapsContent ? 3 : 0,
-      shadowColor: theme.colorScheme.primary.withValues(alpha: 0.12),
+      elevation: 2,
+      shadowColor: theme.colorScheme.primary.withValues(alpha: 0.1),
       color: theme.scaffoldBackgroundColor,
       child: SafeArea(
         bottom: false,
-        child: Padding(
-          padding: EdgeInsets.symmetric(horizontal: sectionHorizontalPadding(context), vertical: 10),
-          child: isCompact
-              ? _CompactHeader(
-                  displayName: displayName,
-                  specialty: specialty,
-                  navigation: navigation,
-                  contact: contact,
-                  onNavigate: onNavigate,
-                )
-              : _DesktopHeader(
-                  displayName: displayName,
-                  specialty: specialty,
-                  navigation: navigation,
-                  contact: contact,
-                  onNavigate: onNavigate,
-                ),
+        child: SizedBox(
+          height: 76,
+          child: Padding(
+            padding: EdgeInsets.symmetric(horizontal: sectionHorizontalPadding(context), vertical: 10),
+            child: isCompact
+                ? _CompactHeader(
+                    displayName: displayName,
+                    specialty: specialty,
+                    navigation: navigation,
+                    contact: contact,
+                    onNavigate: _navigate,
+                  )
+                : _DesktopHeader(
+                    displayName: displayName,
+                    specialty: specialty,
+                    navigation: navigation,
+                    contact: contact,
+                    onNavigate: _navigate,
+                  ),
+          ),
         ),
       ),
     );
   }
-
-  @override
-  bool shouldRebuild(covariant _PremiumHeaderDelegate oldDelegate) =>
-      oldDelegate.site != site || oldDelegate.navigation.length != navigation.length;
 }
 
 class _DesktopHeader extends StatelessWidget {
@@ -146,6 +109,19 @@ class _DesktopHeader extends StatelessWidget {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.end,
             children: [
+              TextButton(
+                onPressed: () => onNavigate('testimonials'),
+                child: Text(
+                  'LEAVE REVIEW',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 1.0,
+                    color: theme.colorScheme.primary.withValues(alpha: 0.7),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
               _AppointmentPillButton(
                 phone: contact['phone'] as String?,
                 onBook: () => onNavigate('contact_form'),
@@ -425,38 +401,41 @@ class _AppointmentPillButtonState extends State<_AppointmentPillButton> {
     final accent = theme.colorScheme.secondary;
 
     return MouseRegion(
-      cursor: SystemMouseCursors.click,
       onEnter: (_) => setState(() => _hovered = true),
       onExit: (_) => setState(() => _hovered = false),
-      child: GestureDetector(
-        onTap: widget.onBook,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
-          transform: _hovered ? (Matrix4.identity()..setTranslationRaw(0, -2, 0)) : Matrix4.identity(),
-          padding: EdgeInsets.symmetric(horizontal: widget.compact ? 14 : 22, vertical: widget.compact ? 10 : 12),
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              colors: [primary, Color.lerp(primary, accent, 0.45)!],
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: widget.onBook,
+          borderRadius: BorderRadius.circular(40),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            transform: _hovered ? (Matrix4.identity()..setTranslationRaw(0, -2, 0)) : Matrix4.identity(),
+            padding: EdgeInsets.symmetric(horizontal: widget.compact ? 14 : 22, vertical: widget.compact ? 10 : 12),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [primary, Color.lerp(primary, accent, 0.45)!],
+              ),
+              borderRadius: BorderRadius.circular(40),
+              boxShadow: [
+                BoxShadow(
+                  color: primary.withValues(alpha: _hovered ? 0.35 : 0.22),
+                  blurRadius: _hovered ? 18 : 12,
+                  offset: Offset(0, _hovered ? 6 : 4),
+                ),
+              ],
             ),
-            borderRadius: BorderRadius.circular(40),
-            boxShadow: [
-              BoxShadow(
-                color: primary.withValues(alpha: _hovered ? 0.35 : 0.22),
-                blurRadius: _hovered ? 18 : 12,
-                offset: Offset(0, _hovered ? 6 : 4),
-              ),
-            ],
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Icons.phone_in_talk_rounded, color: Colors.white, size: 18),
-              const SizedBox(width: 8),
-              Text(
-                widget.compact ? 'Book' : 'Call for Appointment',
-                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 13),
-              ),
-            ],
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.phone_in_talk_rounded, color: Colors.white, size: 18),
+                const SizedBox(width: 8),
+                Text(
+                  widget.compact ? 'Book' : 'Book Appointment',
+                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 13),
+                ),
+              ],
+            ),
           ),
         ),
       ),

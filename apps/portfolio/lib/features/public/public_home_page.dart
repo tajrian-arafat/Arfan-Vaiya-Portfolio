@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:portfolio/features/public/providers/page_provider.dart';
 import 'package:portfolio/features/public/widgets/section_navigator.dart';
-import 'package:portfolio/features/public/widgets/section_scroll.dart';
 import 'package:portfolio/features/public/widgets/premium_site_header.dart';
 import 'package:portfolio/features/public/widgets/section_widgets.dart';
 
@@ -53,8 +52,13 @@ class _PublicHomePageState extends ConsumerState<PublicHomePage> {
     final key = _sectionKeys[normalized];
     final context = key?.currentContext;
 
-    if (context != null && _scrollController.hasClients) {
-      scrollContextIntoView(context, _scrollController);
+    if (context != null) {
+      Scrollable.ensureVisible(
+        context,
+        duration: const Duration(milliseconds: 550),
+        curve: Curves.easeInOutCubic,
+        alignment: 0.0,
+      );
       return;
     }
 
@@ -166,10 +170,9 @@ class _PublicPageContent extends StatelessWidget {
     }).toList();
 
     return Scaffold(
-      body: CustomScrollView(
-        controller: scrollController,
-        slivers: [
-          if (demoActive) const SliverToBoxAdapter(child: DemoBanner()),
+      body: Column(
+        children: [
+          if (demoActive) const DemoBanner(),
           PremiumSiteHeader(
             site: site,
             profile: page['profile'] as Map<String, dynamic>? ?? {},
@@ -177,11 +180,16 @@ class _PublicPageContent extends StatelessWidget {
             contact: contact,
             onNavigate: onNavigate,
           ),
-          SliverList(
-            delegate: SliverChildListDelegate([
-              ...sectionWidgets,
-              SiteFooter(page: page, onNavigate: onNavigate),
-            ]),
+          Expanded(
+            child: SingleChildScrollView(
+              controller: scrollController,
+              child: Column(
+                children: [
+                  ...sectionWidgets,
+                  SiteFooter(page: page, onNavigate: onNavigate),
+                ],
+              ),
+            ),
           ),
         ],
       ),
