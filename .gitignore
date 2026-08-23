@@ -5,6 +5,8 @@
 
 # Backend runtime
 backend/data/
+backend/storage/media/*
+!backend/storage/media/.gitkeep
 storage/media/*
 !storage/media/.gitkeep
 
