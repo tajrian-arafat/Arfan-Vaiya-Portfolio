@@ -84,13 +84,13 @@ class AppTheme {
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       ),
       cardTheme: CardThemeData(
-        elevation: 0,
+        elevation: 2,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
-          side: BorderSide(color: primary.withValues(alpha: 0.06)),
+          side: BorderSide(color: primary.withValues(alpha: 0.08)),
         ),
         color: Colors.white,
-        shadowColor: primary.withValues(alpha: 0.12),
+        shadowColor: primary.withValues(alpha: 0.14),
       ),
       dividerTheme: DividerThemeData(color: primary.withValues(alpha: 0.1)),
     );
