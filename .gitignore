@@ -1,7 +1,12 @@
-# .gitignore additions for portfolio platform
-
 # Flutter SDK (local install)
 .flutter/
+
+# Unused native Flutter targets (this project is web-only)
+apps/portfolio/android/
+apps/portfolio/ios/
+apps/portfolio/linux/
+apps/portfolio/macos/
+apps/portfolio/windows/
 
 # Backend runtime
 backend/data/

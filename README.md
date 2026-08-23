@@ -1,66 +1,74 @@
-# Personal Brand Portfolio Platform
+# Dr. Arfanullah Raihan — Portfolio Platform
 
-A production-ready dynamic personal professional portfolio with a full admin CMS.
+CMS-driven public website and admin panel for a professional ophthalmology portfolio.
 
-> **New here?** Read **[START_HERE.md](START_HERE.md)** — explains Swagger vs the actual website and localhost links.
+**Stack:** Flutter Web + FastAPI + SQLite (PostgreSQL optional)
 
-**Stack:** Flutter Web + FastAPI + SQLite/PostgreSQL
+## Architecture
 
-## Features
+See [docs/architecture/ARCHITECTURE.md](docs/architecture/ARCHITECTURE.md).
 
-- CMS-driven public portfolio (all content from API/database)
-- Admin panel for profile, services, qualifications, experience, testimonials, media, SEO
-- Draft → Preview → Publish workflow
-- Role-based access (Super Admin, Admin, Editor)
-- Demo/placeholder seed data (clearly marked)
-- Responsive premium UI design
-- Local media storage (S3-ready abstraction)
-
-## Documentation
-
-| Document | Description |
-|----------|-------------|
-| [Setup Guide](docs/SETUP.md) | Local development instructions |
-| [Architecture (Markdown)](docs/architecture/ARCHITECTURE.md) | Full system architecture |
-| [Architecture (PDF)](docs/architecture/Architecture-Document.pdf) | PDF with table of contents |
-| [Reference Analysis](docs/architecture/reference-analysis.md) | drsushmitaroy.com analysis |
-
-## Repository Structure
+## What runs the system
 
 ```
-apps/portfolio/     Flutter public + admin apps
-backend/            FastAPI REST API + CMS
-docs/               Architecture and setup docs
-docker/             Docker configuration
-storage/media/      Local media uploads
-.github/workflows/  CI pipeline
+apps/portfolio/     Flutter public site + admin CMS (web)
+backend/            FastAPI API, auth, publish workflow, media
+docs/architecture/  System architecture
+scripts/            Build Flutter web apps for the API to serve
+storage/media/      Uploaded images
+docker-compose.yml  Optional PostgreSQL + API
 ```
 
-## Quick Start
+Public site and admin are served from the API after a frontend build:
+
+- Portfolio: `http://localhost:8000/site/`
+- Admin: `http://localhost:8000/admin-ui/`
+- API docs: `http://localhost:8000/docs`
+
+Default admin login: `admin@example.com` / `Admin123!`
+
+## Run locally
+
+### 1. Backend
 
 ```bash
-# Backend
-cd backend && pip install -r requirements.txt
+cd backend
+pip install -r requirements.txt
 mkdir -p data ../storage/media
-PYTHONPATH=. uvicorn app.main:app --reload --port 8000
+cp .env.example .env
+PYTHONPATH=. uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
+```
 
-# Public site
+Demo content is seeded on first start.
+
+### 2. Build and serve the websites
+
+```bash
+./scripts/build_frontend.sh
+```
+
+Then open `/site/` and `/admin-ui/` on the API port above.
+
+Or run Flutter separately during development:
+
+```bash
 cd apps/portfolio
+flutter pub get
 flutter run -t lib/main_public.dart --dart-define=API_BASE_URL=http://localhost:8000 -d web-server --web-port 8080
-
-# Admin (admin@example.com / Admin123!)
 flutter run -t lib/main_admin.dart --dart-define=ADMIN_APP=true --dart-define=API_BASE_URL=http://localhost:8000 -d web-server --web-port 8081
 ```
 
-## Status
-
-- Implementation complete (MVP)
-- Tests passing (backend + Flutter)
-- **NOT deployed** — deployment-ready configuration provided
-- **$0 paid services** — local dev only
-
-## Regenerate Architecture PDF
+### 3. Optional PostgreSQL
 
 ```bash
-python3 scripts/generate_architecture_pdf.py
+docker compose up --build
+```
+
+Set `DATABASE_URL=postgresql://portfolio:portfolio@localhost:5432/portfolio` in `backend/.env`.
+
+## Tests
+
+```bash
+cd backend && PYTHONPATH=. pytest tests/ -q
+cd apps/portfolio && flutter test && flutter analyze
 ```
