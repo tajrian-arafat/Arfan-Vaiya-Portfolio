@@ -5,12 +5,15 @@ from datetime import UTC, datetime
 from sqlalchemy.orm import Session
 
 from app.models import (
+    ContactInquiry,
     ContactSettings,
     ContentStatus,
     CtaSettings,
     FooterSettings,
+    GalleryItem,
     Location,
     NavigationItem,
+    Organization,
     Profile,
     Qualification,
     Section,
@@ -24,6 +27,7 @@ from app.models import (
     ThemeSettings,
     Video,
 )
+from app.cli.media_seed import ensure_demo_media
 
 
 def seed_demo_content(db: Session) -> None:
@@ -48,14 +52,20 @@ def seed_demo_content(db: Session) -> None:
         Profile(
             display_name="Dr. Example Name",
             professional_title="Senior Specialist & Consultant",
-            headline="Comprehensive professional care by Dr. Example Name",
-            tagline="Compassionate, precise, client-first.",
-            short_bio="DEMO / PLACEHOLDER CONTENT — Replace via admin panel.",
-            long_bio=(
-                "This is placeholder biography content for development. "
-                "The real professional's information will be added through the admin CMS."
+            headline="Trusted specialist care — compassionate, precise, and patient-first",
+            tagline="Board-certified expertise with a personal touch.",
+            short_bio=(
+                "Dr. Example Name is a senior specialist with over a decade of experience "
+                "delivering exceptional outcomes for patients and clients."
             ),
-            specializations=["Consultation", "Advanced Care", "Preventive Services"],
+            long_bio=(
+                "With advanced training and a commitment to evidence-based practice, "
+                "Dr. Example Name combines clinical excellence with genuine compassion. "
+                "Every consultation is tailored to individual needs — from first assessment "
+                "through long-term care planning.\n\n"
+                "This is demo placeholder content. Replace with real biography via the admin CMS."
+            ),
+            specializations=["Consultation", "Advanced Care", "Preventive Medicine", "Patient Education"],
             hero_badge_text="Accepting new clients",
             hero_secondary_badge="Experienced Professional",
             registration_number="DEMO-00000",
@@ -71,12 +81,14 @@ def seed_demo_content(db: Session) -> None:
         ("statistics", "Highlights", "Key achievements", 4),
         ("services", "Services", "Professional services", 5),
         ("experience", "Experience", "Career history", 6),
-        ("qualifications", "Qualifications", "Credentials", 7),
-        ("media_videos", "Media", "Featured videos", 8),
-        ("testimonials", "Testimonials", "What clients say", 9),
-        ("locations", "Locations", "Office information", 10),
-        ("cta_banner", "Take Action", None, 11),
-        ("contact_form", "Contact", "Send a message", 12),
+        ("qualifications", "Qualifications", "Degrees & certifications", 7),
+        ("organizations", "Affiliations", "Professional memberships", 8),
+        ("media_videos", "Media", "Featured videos", 9),
+        ("gallery", "Gallery", "Our practice", 10),
+        ("testimonials", "Testimonials", "What patients say", 11),
+        ("locations", "Locations", "Visit us", 12),
+        ("cta_banner", "Take Action", None, 13),
+        ("contact_form", "Contact", "Book a consultation", 14),
     ]
     for key, title, subtitle, order in sections:
         db.add(
@@ -92,9 +104,10 @@ def seed_demo_content(db: Session) -> None:
         )
 
     stats = [
-        ("10+", "Years Experience", "experience"),
-        ("1,000+", "Clients Served", "people"),
-        ("7+", "Service Areas", "services"),
+        ("12+", "Years Experience", "verified"),
+        ("3,000+", "Patients Served", "groups"),
+        ("98%", "Satisfaction Rate", "favorite"),
+        ("7+", "Specializations", "medical_services"),
     ]
     for i, (value, label, icon) in enumerate(stats):
         db.add(
@@ -157,8 +170,24 @@ def seed_demo_content(db: Session) -> None:
     )
 
     testimonials = [
-        ("Exceptional care and attention to detail. Highly recommended.", "Client A", "Consultation Client", 5),
-        ("Professional, compassionate, and thorough throughout.", "Client B", "Long-term Client", 5),
+        (
+            "Dr. Example Name transformed my care experience. Thorough, kind, and always available when I had questions.",
+            "Sarah Mitchell",
+            "Long-term Patient",
+            5,
+        ),
+        (
+            "The most professional specialist I have consulted. Clear explanations and a genuine commitment to my wellbeing.",
+            "James Chen",
+            "Consultation Patient",
+            5,
+        ),
+        (
+            "Outstanding expertise combined with warmth. I recommend Dr. Example Name without hesitation.",
+            "Emily Rodriguez",
+            "Preventive Care Patient",
+            5,
+        ),
     ]
     for i, (quote, name, role, rating) in enumerate(testimonials):
         db.add(
@@ -176,10 +205,20 @@ def seed_demo_content(db: Session) -> None:
 
     db.add(
         Video(
-            title="Introduction Video (Placeholder)",
+            title="Meet Dr. Example Name",
             platform="youtube",
-            embed_url="https://www.youtube.com/embed/dQw4w9WgXcQ",
+            embed_url="https://www.youtube.com/embed/LXb3EKWsInQ",
             sort_order=0,
+            status=ContentStatus.PUBLISHED.value,
+            published_at=datetime.now(UTC),
+        )
+    )
+    db.add(
+        Video(
+            title="Patient Care Philosophy",
+            platform="youtube",
+            embed_url="https://www.youtube.com/embed/9No-FiEInLA",
+            sort_order=1,
             status=ContentStatus.PUBLISHED.value,
             published_at=datetime.now(UTC),
         )
@@ -207,7 +246,7 @@ def seed_demo_content(db: Session) -> None:
         Location(
             name="Primary Office — DEMO",
             address="123 Example Street, Example City",
-            map_embed_url="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d1000!2d0!3d0!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x0%3A0x0!2zMTDCsDAwJzAwLjAiTiAwwrAwMCcwMC4wIkU!5e0!3m2!1sen!2s!4v1000000000000!5m2!1sen!2s",
+            map_embed_url="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3022.215!2d-73.987!3d40.748!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x89c259a9b3117469%3A0xd134e199a405a163!2sEmpire%20State%20Building!5e0!3m2!1sen!2sus!4v1000000000000!5m2!1sen!2sus",
             hours=[
                 {"days": "Mon — Fri", "hours": "9:00 AM — 5:00 PM"},
                 {"days": "Saturday", "hours": "Closed"},
@@ -237,7 +276,7 @@ def seed_demo_content(db: Session) -> None:
             description="Book a consultation with Dr. Example Name today.",
             primary_label="Book Consultation",
             primary_action="contact",
-            trust_badges=["10+ Years Experience", "1,000+ Clients Served", "Board Certified"],
+            trust_badges=["Board Certified", "12+ Years Experience", "3,000+ Patients Served"],
             status=ContentStatus.PUBLISHED.value,
             published_at=datetime.now(UTC),
         )
@@ -268,7 +307,8 @@ def seed_demo_content(db: Session) -> None:
         ("Home", "hero", 0),
         ("About", "about", 1),
         ("Services", "services", 2),
-        ("Contact", "contact_form", 3),
+        ("Media", "media_videos", 3),
+        ("Contact", "contact_form", 4),
     ]
     for label, target, order in nav:
         db.add(
@@ -283,6 +323,12 @@ def seed_demo_content(db: Session) -> None:
         )
 
     db.commit()
+    ensure_demo_media(db)
+
+
+def reseed_demo_content(db: Session) -> None:
+    clear_demo_content(db)
+    seed_demo_content(db)
 
 
 def clear_demo_content(db: Session) -> None:

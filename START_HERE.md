@@ -23,6 +23,8 @@ The **portfolio website** is the Flutter app (hero, about, services, testimonial
 
 (Needs: backend running + Flutter app running — see below)
 
+**Admin Login** button is in the top navigation bar on the public site (opens `/admin-ui/`).
+
 ### B. Admin CMS (edit content)
 
 **http://localhost:8081**

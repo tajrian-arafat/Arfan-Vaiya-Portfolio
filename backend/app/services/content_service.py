@@ -10,9 +10,11 @@ from app.models import (
     ContentStatus,
     CtaSettings,
     FooterSettings,
+    GalleryItem,
     Location,
     MediaAsset,
     NavigationItem,
+    Organization,
     Profile,
     Qualification,
     Section,
@@ -184,6 +186,26 @@ def build_public_page(db: Session, include_drafts: bool = False) -> dict[str, An
             }
             for v in list_entities(db, Video, include_drafts)
         ],
+        "organizations": [
+            {
+                "id": o.id,
+                "name": o.name,
+                "role": o.role,
+                "url": o.url,
+                "logo": media_dict(db, o.logo_id),
+                "sort_order": o.sort_order,
+            }
+            for o in list_entities(db, Organization, include_drafts)
+        ],
+        "gallery": [
+            {
+                "id": g.id,
+                "caption": g.caption,
+                "image": media_dict(db, g.image_id),
+                "sort_order": g.sort_order,
+            }
+            for g in list_entities(db, GalleryItem, include_drafts)
+        ],
         "social_links": [
             {
                 "id": s.id,
@@ -258,6 +280,8 @@ def publish_all(db: Session, user_id: int) -> int:
         Experience,
         Testimonial,
         Video,
+        Organization,
+        GalleryItem,
         SocialLink,
         Location,
         ContactSettings,

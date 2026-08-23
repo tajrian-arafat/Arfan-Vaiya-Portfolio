@@ -16,6 +16,18 @@ class AdminDashboardPage extends ConsumerWidget {
       appBar: AppBar(
         title: const Text('Portfolio Admin'),
         actions: [
+          TextButton.icon(
+            onPressed: () {
+              final url = AppConfig.apiBaseUrl.replaceAll(RegExp(r'/+$'), '');
+              // ignore: deprecated_member_use
+              Clipboard.setData(ClipboardData(text: '$url/site/'));
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Public site URL copied — open /site/ on your backend host')),
+              );
+            },
+            icon: const Icon(Icons.open_in_new, size: 18),
+            label: const Text('View Site'),
+          ),
           _PreviewButton(),
           const SizedBox(width: 8),
           _PublishButton(),

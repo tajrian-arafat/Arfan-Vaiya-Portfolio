@@ -13,6 +13,7 @@ from app.core.database import init_db
 from app.services.auth_service import ensure_default_admin
 from app.core.database import SessionLocal
 from app.cli.seed import seed_demo_content
+from app.cli.media_seed import ensure_demo_media
 
 settings = get_settings()
 
@@ -27,6 +28,7 @@ async def lifespan(_: FastAPI):
         ensure_default_admin(db)
         if db.query(__import__("app.models", fromlist=["Profile"]).Profile).count() == 0:
             seed_demo_content(db)
+        ensure_demo_media(db)
     finally:
         db.close()
     yield

@@ -1,7 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:portfolio/core/config/app_config.dart';
+import 'package:portfolio/core/theme/app_decorations.dart';
+import 'package:portfolio/core/web/iframe_embed.dart';
+import 'package:portfolio/core/widgets/branded_image.dart';
 import 'package:portfolio/features/public/providers/page_provider.dart';
+import 'package:portfolio/features/public/widgets/site_navigation.dart';
 import 'package:url_launcher/url_launcher.dart';
+
+typedef NavigateCallback = void Function(String target);
 
 class SectionShell extends StatelessWidget {
   const SectionShell({
@@ -9,71 +16,66 @@ class SectionShell extends StatelessWidget {
     required this.id,
     required this.title,
     this.subtitle,
+    this.eyebrow,
     required this.child,
     this.backgroundColor,
+    this.centerHeader = false,
   });
 
   final String id;
   final String title;
   final String? subtitle;
+  final String? eyebrow;
   final Widget child;
   final Color? backgroundColor;
+  final bool centerHeader;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Container(
-      key: Key('section-$id'),
-      width: double.infinity,
-      color: backgroundColor,
-      padding: EdgeInsets.symmetric(
-        horizontal: sectionHorizontalPadding(context),
-        vertical: 72,
-      ),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 1200),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (title.isNotEmpty) ...[
-                Text(title, style: theme.textTheme.headlineMedium),
-                if (subtitle != null && subtitle!.isNotEmpty) ...[
-                  const SizedBox(height: 8),
-                  Text(
-                    subtitle!,
-                    style: theme.textTheme.bodyLarge?.copyWith(
-                      color: theme.colorScheme.onSurface.withValues(alpha: 0.7),
-                    ),
+    return FadeInSection(
+      child: Container(
+        key: Key('section-$id'),
+        width: double.infinity,
+        color: backgroundColor,
+        padding: EdgeInsets.symmetric(
+          horizontal: sectionHorizontalPadding(context),
+          vertical: AppDecorations.sectionPaddingY,
+        ),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: AppDecorations.maxContentWidth),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (title.isNotEmpty) ...[
+                  SectionHeader(
+                    title: title,
+                    subtitle: subtitle,
+                    eyebrow: eyebrow ?? title,
+                    center: centerHeader,
                   ),
+                  const SizedBox(height: 40),
                 ],
-                const SizedBox(height: 40),
+                child,
               ],
-              child,
-            ],
+            ),
           ),
         ),
       ),
     );
   }
-
-}
-
-double sectionHorizontalPadding(BuildContext context) {
-  final width = MediaQuery.sizeOf(context).width;
-  if (width > 900) return 48;
-  if (width > 600) return 32;
-  return 20;
 }
 
 class HeroSection extends StatelessWidget {
-  const HeroSection({super.key, required this.page});
+  const HeroSection({super.key, required this.page, this.onNavigate});
 
   final Map<String, dynamic> page;
+  final NavigateCallback? onNavigate;
 
   @override
   Widget build(BuildContext context) {
     final profile = page['profile'] as Map<String, dynamic>? ?? {};
+    final stats = (page['statistics'] as List<dynamic>? ?? []).cast<Map<String, dynamic>>();
     final theme = Theme.of(context);
     final isWide = MediaQuery.sizeOf(context).width > 900;
     final heroImage = profile['hero_image'] as Map<String, dynamic>?;
@@ -83,25 +85,16 @@ class HeroSection extends StatelessWidget {
     return Container(
       key: const Key('section-hero'),
       width: double.infinity,
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            theme.colorScheme.primary.withValues(alpha: 0.04),
-            theme.scaffoldBackgroundColor,
-          ],
-        ),
-      ),
+      decoration: AppDecorations.heroGradient(theme.colorScheme.primary, theme.scaffoldBackgroundColor),
       padding: EdgeInsets.fromLTRB(
         sectionHorizontalPadding(context),
-        isWide ? 120 : 80,
+        isWide ? 48 : 32,
         sectionHorizontalPadding(context),
-        72,
+        AppDecorations.sectionPaddingY,
       ),
       child: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 1200),
+          constraints: const BoxConstraints(maxWidth: AppDecorations.maxContentWidth),
           child: Flex(
             direction: isWide ? Axis.horizontal : Axis.vertical,
             crossAxisAlignment: CrossAxisAlignment.center,
@@ -111,19 +104,20 @@ class HeroSection extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    if (profile['hero_badge_text'] != null)
-                      _Badge(text: profile['hero_badge_text'] as String),
-                    if (profile['hero_secondary_badge'] != null) ...[
-                      const SizedBox(height: 8),
-                      _Badge(
-                        text: profile['hero_secondary_badge'] as String,
-                        outlined: true,
-                      ),
-                    ],
-                    const SizedBox(height: 24),
+                    Wrap(
+                      spacing: 10,
+                      runSpacing: 10,
+                      children: [
+                        if (profile['hero_badge_text'] != null)
+                          _Badge(text: profile['hero_badge_text'] as String, icon: Icons.verified),
+                        if (profile['hero_secondary_badge'] != null)
+                          _Badge(text: profile['hero_secondary_badge'] as String, outlined: true),
+                      ],
+                    ),
+                    const SizedBox(height: 28),
                     Text(
                       profile['headline'] as String? ?? profile['display_name'] as String? ?? '',
-                      style: theme.textTheme.displaySmall?.copyWith(height: 1.2),
+                      style: theme.textTheme.displaySmall?.copyWith(height: 1.15, letterSpacing: -0.5),
                     ),
                     const SizedBox(height: 12),
                     Text(
@@ -139,44 +133,88 @@ class HeroSection extends StatelessWidget {
                         profile['tagline'] as String,
                         style: theme.textTheme.bodyLarge?.copyWith(
                           color: theme.colorScheme.onSurface.withValues(alpha: 0.75),
+                          height: 1.7,
                         ),
                       ),
                     ],
-                    const SizedBox(height: 32),
+                    if (stats.isNotEmpty) ...[
+                      const SizedBox(height: 32),
+                      Wrap(
+                        spacing: 16,
+                        runSpacing: 16,
+                        children: stats.take(4).map((s) => _HeroStat(stat: s)).toList(),
+                      ),
+                    ],
+                    const SizedBox(height: 36),
                     Wrap(
-                      spacing: 12,
-                      runSpacing: 12,
+                      spacing: 14,
+                      runSpacing: 14,
                       children: [
-                        ElevatedButton(
-                          onPressed: () => _scrollToSection(context, 'contact_form'),
-                          child: const Text('Get in Touch'),
+                        ElevatedButton.icon(
+                          onPressed: () => onNavigate?.call('contact_form'),
+                          icon: const Icon(Icons.calendar_month, size: 20),
+                          label: const Text('Book Consultation'),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: theme.colorScheme.secondary,
+                            padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 18),
+                          ),
                         ),
                         if (profile['cv'] != null)
-                          OutlinedButton(
-                            onPressed: () => _launchUrl((profile['cv'] as Map)['url'] as String?),
-                            child: const Text('Download CV'),
+                          OutlinedButton.icon(
+                            onPressed: () => _launchUrl(_fullMediaUrl((profile['cv'] as Map)['url'] as String?)),
+                            icon: const Icon(Icons.download, size: 20),
+                            label: const Text('Download CV'),
                           ),
                       ],
                     ),
                   ],
                 ),
               ),
-              if (isWide) const SizedBox(width: 48),
+              if (isWide) const SizedBox(width: 56),
               if (imageUrl != null)
                 Expanded(
                   flex: isWide ? 5 : 0,
                   child: Padding(
                     padding: EdgeInsets.only(top: isWide ? 0 : 40),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(16),
-                      child: AspectRatio(
-                        aspectRatio: 4 / 5,
-                        child: Image.network(
-                          imageUrl,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, _, _) => _placeholderImage(theme),
+                    child: Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        Container(
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(24),
+                            boxShadow: [AppDecorations.cardShadow(theme.colorScheme.primary)],
+                          ),
+                          child: BrandedImage(
+                            url: imageUrl,
+                            alt: profile['display_name'] as String?,
+                            aspectRatio: 4 / 5,
+                            borderRadius: 24,
+                          ),
                         ),
-                      ),
+                        Positioned(
+                          bottom: -16,
+                          left: -16,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+                            decoration: BoxDecoration(
+                              color: theme.colorScheme.primary,
+                              borderRadius: BorderRadius.circular(12),
+                              boxShadow: [AppDecorations.cardShadow(theme.colorScheme.primary)],
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(Icons.star, color: theme.colorScheme.secondary, size: 20),
+                                const SizedBox(width: 8),
+                                Text(
+                                  'Trusted Specialist',
+                                  style: theme.textTheme.labelLarge?.copyWith(color: Colors.white),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
@@ -186,43 +224,54 @@ class HeroSection extends StatelessWidget {
       ),
     );
   }
+}
 
-  Widget _placeholderImage(ThemeData theme) {
+class _HeroStat extends StatelessWidget {
+  const _HeroStat({required this.stat});
+
+  final Map<String, dynamic> stat;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Container(
-      color: theme.colorScheme.primary.withValues(alpha: 0.08),
-      child: Icon(Icons.person, size: 80, color: theme.colorScheme.primary.withValues(alpha: 0.3)),
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: theme.colorScheme.primary.withValues(alpha: 0.08)),
+        boxShadow: [AppDecorations.cardShadow(theme.colorScheme.primary)],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            stat['value'] as String? ?? '',
+            style: theme.textTheme.headlineSmall?.copyWith(color: theme.colorScheme.secondary),
+          ),
+          const SizedBox(height: 4),
+          Text(stat['label'] as String? ?? '', style: theme.textTheme.bodySmall),
+        ],
+      ),
     );
-  }
-
-  void _scrollToSection(BuildContext context, String id) {
-    Scrollable.ensureVisible(
-      context,
-      duration: const Duration(milliseconds: 500),
-      curve: Curves.easeInOut,
-    );
-    final key = GlobalObjectKey('section-$id');
-    final target = key.currentContext;
-    if (target != null) {
-      Scrollable.ensureVisible(target, duration: const Duration(milliseconds: 500));
-    }
-  }
-
-  Future<void> _launchUrl(String? url) async {
-    if (url == null) return;
-    final uri = Uri.parse(url);
-    if (await canLaunchUrl(uri)) await launchUrl(uri);
   }
 }
 
 class AboutSection extends StatelessWidget {
-  const AboutSection({super.key, required this.page, required this.section});
+  const AboutSection({super.key, required this.page, required this.section, this.onNavigate});
 
   final Map<String, dynamic> page;
   final Map<String, dynamic> section;
+  final NavigateCallback? onNavigate;
 
   @override
   Widget build(BuildContext context) {
     final profile = page['profile'] as Map<String, dynamic>? ?? {};
+    final locations = (page['locations'] as List<dynamic>? ?? []).cast<Map<String, dynamic>>();
+    final primary = locations.cast<Map<String, dynamic>?>().firstWhere(
+          (l) => l?['is_primary'] == true,
+          orElse: () => locations.isNotEmpty ? locations.first : null,
+        );
     final specs = (profile['specializations'] as List<dynamic>? ?? []).cast<String>();
     final isWide = MediaQuery.sizeOf(context).width > 800;
     final photo = profile['profile_photo'] as Map<String, dynamic>?;
@@ -231,6 +280,7 @@ class AboutSection extends StatelessWidget {
       id: 'about',
       title: section['title'] as String? ?? 'About',
       subtitle: section['subtitle'] as String?,
+      eyebrow: 'About Me',
       child: Flex(
         direction: isWide ? Axis.horizontal : Axis.vertical,
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -240,15 +290,7 @@ class AboutSection extends StatelessWidget {
               flex: 2,
               child: Padding(
                 padding: EdgeInsets.only(right: isWide ? 48 : 0, bottom: isWide ? 0 : 32),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(12),
-                  child: Image.network(
-                    photo!['url'] as String,
-                    fit: BoxFit.cover,
-                    height: isWide ? 360 : 240,
-                    width: double.infinity,
-                  ),
-                ),
+                child: BrandedImage(url: photo!['url'] as String, height: isWide ? 420 : 260, width: double.infinity),
               ),
             ),
           Flexible(
@@ -256,31 +298,46 @@ class AboutSection extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  profile['display_name'] as String? ?? '',
-                  style: Theme.of(context).textTheme.headlineSmall,
-                ),
+                Text(profile['display_name'] as String? ?? '', style: Theme.of(context).textTheme.headlineSmall),
                 const SizedBox(height: 8),
                 if (profile['registration_number'] != null)
-                  Text(
-                    'Reg. ${profile['registration_number']}',
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: Theme.of(context).colorScheme.secondary,
-                        ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).colorScheme.secondary.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(
+                      'Reg. ${profile['registration_number']}',
+                      style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                            color: Theme.of(context).colorScheme.secondary,
+                          ),
+                    ),
                   ),
                 const SizedBox(height: 20),
                 if (profile['short_bio'] != null)
                   Text(profile['short_bio'] as String, style: Theme.of(context).textTheme.bodyLarge),
                 if (profile['long_bio'] != null) ...[
                   const SizedBox(height: 16),
-                  Text(profile['long_bio'] as String, style: Theme.of(context).textTheme.bodyMedium),
+                  Text(profile['long_bio'] as String, style: Theme.of(context).textTheme.bodyMedium?.copyWith(height: 1.7)),
                 ],
                 if (specs.isNotEmpty) ...[
                   const SizedBox(height: 28),
                   Wrap(
                     spacing: 10,
                     runSpacing: 10,
-                    children: specs.map((s) => Chip(label: Text(s))).toList(),
+                    children: specs.map((s) => _SpecialtyChip(label: s)).toList(),
+                  ),
+                ],
+                if (primary != null) ...[
+                  const SizedBox(height: 32),
+                  _InfoCard(
+                    icon: Icons.schedule,
+                    title: 'Consultation Hours',
+                    lines: (primary['hours'] as List<dynamic>? ?? [])
+                        .map((h) => '${h['days']}: ${h['hours']}')
+                        .cast<String>()
+                        .toList(),
                   ),
                 ],
               ],
@@ -293,26 +350,25 @@ class AboutSection extends StatelessWidget {
 }
 
 class StatisticsSection extends StatelessWidget {
-  const StatisticsSection({super.key, required this.page, required this.section});
+  const StatisticsSection({super.key, required this.page, required this.section, this.onNavigate});
 
   final Map<String, dynamic> page;
   final Map<String, dynamic> section;
+  final NavigateCallback? onNavigate;
 
   @override
   Widget build(BuildContext context) {
     final stats = (page['statistics'] as List<dynamic>? ?? []).cast<Map<String, dynamic>>();
     final theme = Theme.of(context);
-    final columns = MediaQuery.sizeOf(context).width > 900
-        ? 4
-        : MediaQuery.sizeOf(context).width > 600
-            ? 2
-            : 1;
+    final columns = MediaQuery.sizeOf(context).width > 900 ? 4 : MediaQuery.sizeOf(context).width > 600 ? 2 : 1;
 
     return SectionShell(
       id: 'statistics',
       title: section['title'] as String? ?? 'Highlights',
       subtitle: section['subtitle'] as String?,
-      backgroundColor: theme.colorScheme.primary.withValues(alpha: 0.03),
+      eyebrow: 'Achievements',
+      backgroundColor: theme.colorScheme.primary.withValues(alpha: 0.04),
+      centerHeader: true,
       child: GridView.builder(
         shrinkWrap: true,
         physics: const NeverScrollableScrollPhysics(),
@@ -320,27 +376,34 @@ class StatisticsSection extends StatelessWidget {
           crossAxisCount: columns,
           crossAxisSpacing: 24,
           mainAxisSpacing: 24,
-          childAspectRatio: columns == 1 ? 3 : 1.6,
+          childAspectRatio: columns == 1 ? 2.8 : 1.4,
         ),
         itemCount: stats.length,
         itemBuilder: (context, index) {
           final stat = stats[index];
           return Card(
-            child: Padding(
-              padding: const EdgeInsets.all(24),
+            elevation: 0,
+            child: Container(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(12),
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [Colors.white, theme.colorScheme.primary.withValues(alpha: 0.03)],
+                ),
+              ),
+              padding: const EdgeInsets.all(28),
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
+                  Icon(_statIcon(stat['icon'] as String?), color: theme.colorScheme.secondary, size: 28),
+                  const SizedBox(height: 12),
                   Text(
                     stat['value'] as String? ?? '',
-                    style: theme.textTheme.headlineMedium?.copyWith(color: theme.colorScheme.secondary),
+                    style: theme.textTheme.headlineMedium?.copyWith(color: theme.colorScheme.primary),
                   ),
                   const SizedBox(height: 8),
-                  Text(
-                    stat['label'] as String? ?? '',
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.bodyMedium,
-                  ),
+                  Text(stat['label'] as String? ?? '', textAlign: TextAlign.center, style: theme.textTheme.bodyMedium),
                 ],
               ),
             ),
@@ -349,110 +412,128 @@ class StatisticsSection extends StatelessWidget {
       ),
     );
   }
+
+  IconData _statIcon(String? icon) => switch (icon) {
+        'verified' => Icons.verified,
+        'groups' => Icons.groups,
+        'favorite' => Icons.favorite,
+        'medical_services' => Icons.medical_services,
+        _ => Icons.insights,
+      };
 }
 
 class ServicesSection extends StatelessWidget {
-  const ServicesSection({super.key, required this.page, required this.section});
+  const ServicesSection({super.key, required this.page, required this.section, this.onNavigate});
 
   final Map<String, dynamic> page;
   final Map<String, dynamic> section;
+  final NavigateCallback? onNavigate;
 
   @override
   Widget build(BuildContext context) {
     final services = (page['services'] as List<dynamic>? ?? []).cast<Map<String, dynamic>>();
-    final columns = MediaQuery.sizeOf(context).width > 900
-        ? 3
-        : MediaQuery.sizeOf(context).width > 600
-            ? 2
-            : 1;
+    final columns = MediaQuery.sizeOf(context).width > 900 ? 3 : MediaQuery.sizeOf(context).width > 600 ? 2 : 1;
 
     return SectionShell(
       id: 'services',
       title: section['title'] as String? ?? 'Services',
       subtitle: section['subtitle'] as String?,
+      eyebrow: 'Our Services',
       child: GridView.builder(
         shrinkWrap: true,
         physics: const NeverScrollableScrollPhysics(),
         gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
           crossAxisCount: columns,
-          crossAxisSpacing: 24,
-          mainAxisSpacing: 24,
-          childAspectRatio: columns == 1 ? 1.4 : 0.85,
+          crossAxisSpacing: 28,
+          mainAxisSpacing: 28,
+          childAspectRatio: columns == 1 ? 1.2 : 0.78,
         ),
         itemCount: services.length,
-        itemBuilder: (context, index) => _ServiceCard(service: services[index]),
+        itemBuilder: (context, index) => _ServiceCard(service: services[index], onNavigate: onNavigate),
       ),
     );
   }
 }
 
-class _ServiceCard extends StatelessWidget {
-  const _ServiceCard({required this.service});
+class _ServiceCard extends StatefulWidget {
+  const _ServiceCard({required this.service, this.onNavigate});
 
   final Map<String, dynamic> service;
+  final NavigateCallback? onNavigate;
+
+  @override
+  State<_ServiceCard> createState() => _ServiceCardState();
+}
+
+class _ServiceCardState extends State<_ServiceCard> {
+  bool _hovered = false;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final image = service['image'] as Map<String, dynamic>?;
-    final featured = service['featured'] as bool? ?? false;
+    final image = widget.service['image'] as Map<String, dynamic>?;
+    final featured = widget.service['featured'] as bool? ?? false;
 
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (image?['url'] != null)
-            AspectRatio(
-              aspectRatio: 16 / 9,
-              child: Image.network(image!['url'] as String, fit: BoxFit.cover),
-            )
-          else
-            Container(
-              height: 8,
-              color: featured ? theme.colorScheme.secondary : theme.colorScheme.primary,
-            ),
-          Padding(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (featured)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: Text(
-                      'Featured',
-                      style: theme.textTheme.labelLarge?.copyWith(color: theme.colorScheme.secondary),
+    return MouseRegion(
+      onEnter: (_) => setState(() => _hovered = true),
+      onExit: (_) => setState(() => _hovered = false),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        transform: Matrix4.translationValues(0, _hovered ? -6 : 0, 0),
+        child: Card(
+          clipBehavior: Clip.antiAlias,
+          elevation: _hovered ? 4 : 0,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (image?['url'] != null)
+                BrandedImage(url: image!['url'] as String, aspectRatio: 16 / 10, borderRadius: 0)
+              else
+                Container(
+                  height: 8,
+                  color: featured ? theme.colorScheme.secondary : theme.colorScheme.primary,
+                ),
+              Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (featured) _Badge(text: 'Featured', outlined: true),
+                    if (featured) const SizedBox(height: 10),
+                    Text(widget.service['title'] as String? ?? '', style: theme.textTheme.titleLarge),
+                    if (widget.service['subtitle'] != null) ...[
+                      const SizedBox(height: 6),
+                      Text(
+                        widget.service['subtitle'] as String,
+                        style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.secondary),
+                      ),
+                    ],
+                    if (widget.service['description'] != null) ...[
+                      const SizedBox(height: 12),
+                      Text(widget.service['description'] as String, style: theme.textTheme.bodyMedium),
+                    ],
+                    const SizedBox(height: 16),
+                    TextButton(
+                      onPressed: () => widget.onNavigate?.call('contact_form'),
+                      child: const Text('Learn more →'),
                     ),
-                  ),
-                Text(service['title'] as String? ?? '', style: theme.textTheme.titleLarge),
-                if (service['subtitle'] != null) ...[
-                  const SizedBox(height: 4),
-                  Text(
-                    service['subtitle'] as String,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
-                    ),
-                  ),
-                ],
-                if (service['description'] != null) ...[
-                  const SizedBox(height: 12),
-                  Text(service['description'] as String, style: theme.textTheme.bodyMedium),
-                ],
-              ],
-            ),
+                  ],
+                ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
 }
 
 class QualificationsSection extends StatelessWidget {
-  const QualificationsSection({super.key, required this.page, required this.section});
+  const QualificationsSection({super.key, required this.page, required this.section, this.onNavigate});
 
   final Map<String, dynamic> page;
   final Map<String, dynamic> section;
+  final NavigateCallback? onNavigate;
 
   @override
   Widget build(BuildContext context) {
@@ -463,19 +544,82 @@ class QualificationsSection extends StatelessWidget {
       id: 'qualifications',
       title: section['title'] as String? ?? 'Qualifications',
       subtitle: section['subtitle'] as String?,
-      backgroundColor: theme.colorScheme.primary.withValues(alpha: 0.03),
+      eyebrow: 'Credentials',
+      backgroundColor: theme.colorScheme.primary.withValues(alpha: 0.04),
       child: Column(
         children: items.map((q) {
           return Padding(
             padding: const EdgeInsets.only(bottom: 16),
             child: Card(
-              child: ListTile(
-                leading: CircleAvatar(
-                  backgroundColor: theme.colorScheme.secondary.withValues(alpha: 0.15),
-                  child: Icon(Icons.school, color: theme.colorScheme.secondary),
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 56,
+                      height: 56,
+                      decoration: BoxDecoration(
+                        color: theme.colorScheme.secondary.withValues(alpha: 0.15),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Icon(Icons.school, color: theme.colorScheme.secondary),
+                    ),
+                    const SizedBox(width: 20),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(q['title'] as String? ?? '', style: theme.textTheme.titleMedium),
+                          const SizedBox(height: 4),
+                          Text('${q['institution'] ?? ''} · ${q['year'] ?? ''}', style: theme.textTheme.bodyMedium),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
-                title: Text(q['title'] as String? ?? '', style: theme.textTheme.titleMedium),
-                subtitle: Text('${q['institution'] ?? ''} · ${q['year'] ?? ''}'),
+              ),
+            ),
+          );
+        }).toList(),
+      ),
+    );
+  }
+}
+
+class OrganizationsSection extends StatelessWidget {
+  const OrganizationsSection({super.key, required this.page, required this.section, this.onNavigate});
+
+  final Map<String, dynamic> page;
+  final Map<String, dynamic> section;
+  final NavigateCallback? onNavigate;
+
+  @override
+  Widget build(BuildContext context) {
+    final items = (page['organizations'] as List<dynamic>? ?? []).cast<Map<String, dynamic>>();
+    final theme = Theme.of(context);
+
+    return SectionShell(
+      id: 'organizations',
+      title: section['title'] as String? ?? 'Affiliations',
+      subtitle: section['subtitle'] as String?,
+      eyebrow: 'Professional Network',
+      child: Wrap(
+        spacing: 20,
+        runSpacing: 20,
+        children: items.map((org) {
+          return SizedBox(
+            width: MediaQuery.sizeOf(context).width > 600 ? 340 : double.infinity,
+            child: Card(
+              child: ListTile(
+                contentPadding: const EdgeInsets.all(20),
+                leading: CircleAvatar(
+                  backgroundColor: theme.colorScheme.primary.withValues(alpha: 0.1),
+                  child: Text((org['name'] as String? ?? 'O')[0], style: TextStyle(color: theme.colorScheme.primary)),
+                ),
+                title: Text(org['name'] as String? ?? '', style: theme.textTheme.titleMedium),
+                subtitle: Text(org['role'] as String? ?? ''),
+                trailing: org['url'] != null ? const Icon(Icons.open_in_new, size: 18) : null,
+                onTap: org['url'] != null ? () => _launchUrl(org['url'] as String) : null,
               ),
             ),
           );
@@ -486,10 +630,11 @@ class QualificationsSection extends StatelessWidget {
 }
 
 class ExperienceSection extends StatelessWidget {
-  const ExperienceSection({super.key, required this.page, required this.section});
+  const ExperienceSection({super.key, required this.page, required this.section, this.onNavigate});
 
   final Map<String, dynamic> page;
   final Map<String, dynamic> section;
+  final NavigateCallback? onNavigate;
 
   @override
   Widget build(BuildContext context) {
@@ -500,62 +645,67 @@ class ExperienceSection extends StatelessWidget {
       id: 'experience',
       title: section['title'] as String? ?? 'Experience',
       subtitle: section['subtitle'] as String?,
+      eyebrow: 'Career',
       child: Column(
-        children: items.map((e) {
+        children: items.asMap().entries.map((entry) {
+          final e = entry.value;
+          final isLast = entry.key == items.length - 1;
           return Padding(
-            padding: const EdgeInsets.only(bottom: 24),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Column(
-                  children: [
-                    Container(
-                      width: 12,
-                      height: 12,
-                      decoration: BoxDecoration(
-                        color: e['current'] == true ? theme.colorScheme.secondary : theme.colorScheme.primary,
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                    Container(width: 2, height: 60, color: theme.dividerColor),
-                  ],
-                ),
-                const SizedBox(width: 20),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+            padding: const EdgeInsets.only(bottom: 8),
+            child: IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Column(
                     children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(e['role'] as String? ?? '', style: theme.textTheme.titleLarge),
-                          ),
-                          if (e['current'] == true)
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                              decoration: BoxDecoration(
-                                color: theme.colorScheme.secondary.withValues(alpha: 0.15),
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              child: Text('Current', style: theme.textTheme.labelSmall),
-                            ),
-                        ],
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        '${e['organization'] ?? ''} · ${e['period'] ?? ''}',
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: theme.colorScheme.onSurface.withValues(alpha: 0.7),
+                      Container(
+                        width: 14,
+                        height: 14,
+                        decoration: BoxDecoration(
+                          color: e['current'] == true ? theme.colorScheme.secondary : theme.colorScheme.primary,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: Colors.white, width: 3),
+                          boxShadow: [AppDecorations.cardShadow(theme.colorScheme.primary)],
                         ),
                       ),
-                      if (e['description'] != null) ...[
-                        const SizedBox(height: 8),
-                        Text(e['description'] as String, style: theme.textTheme.bodyMedium),
-                      ],
+                      if (!isLast) Expanded(child: Container(width: 2, color: theme.dividerColor)),
                     ],
                   ),
-                ),
-              ],
+                  const SizedBox(width: 24),
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.only(bottom: 28),
+                      child: Card(
+                        child: Padding(
+                          padding: const EdgeInsets.all(24),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Expanded(child: Text(e['role'] as String? ?? '', style: theme.textTheme.titleLarge)),
+                                  if (e['current'] == true) _Badge(text: 'Current'),
+                                ],
+                              ),
+                              const SizedBox(height: 6),
+                              Text(
+                                '${e['organization'] ?? ''} · ${e['period'] ?? ''}',
+                                style: theme.textTheme.bodyMedium?.copyWith(
+                                  color: theme.colorScheme.onSurface.withValues(alpha: 0.7),
+                                ),
+                              ),
+                              if (e['description'] != null) ...[
+                                const SizedBox(height: 12),
+                                Text(e['description'] as String, style: theme.textTheme.bodyMedium),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           );
         }).toList(),
@@ -564,32 +714,70 @@ class ExperienceSection extends StatelessWidget {
   }
 }
 
-class TestimonialsSection extends StatelessWidget {
-  const TestimonialsSection({super.key, required this.page, required this.section});
+class TestimonialsSection extends StatefulWidget {
+  const TestimonialsSection({super.key, required this.page, required this.section, this.onNavigate});
 
   final Map<String, dynamic> page;
   final Map<String, dynamic> section;
+  final NavigateCallback? onNavigate;
+
+  @override
+  State<TestimonialsSection> createState() => _TestimonialsSectionState();
+}
+
+class _TestimonialsSectionState extends State<TestimonialsSection> {
+  final _controller = PageController(viewportFraction: 0.85);
+  int _index = 0;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    final items = (page['testimonials'] as List<dynamic>? ?? []).cast<Map<String, dynamic>>();
-    final columns = MediaQuery.sizeOf(context).width > 800 ? 2 : 1;
+    final items = (widget.page['testimonials'] as List<dynamic>? ?? []).cast<Map<String, dynamic>>();
+    final theme = Theme.of(context);
 
     return SectionShell(
       id: 'testimonials',
-      title: section['title'] as String? ?? 'Testimonials',
-      subtitle: section['subtitle'] as String?,
-      child: GridView.builder(
-        shrinkWrap: true,
-        physics: const NeverScrollableScrollPhysics(),
-        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: columns,
-          crossAxisSpacing: 24,
-          mainAxisSpacing: 24,
-          childAspectRatio: columns == 1 ? 1.8 : 1.2,
-        ),
-        itemCount: items.length,
-        itemBuilder: (context, index) => _TestimonialCard(testimonial: items[index]),
+      title: widget.section['title'] as String? ?? 'Testimonials',
+      subtitle: widget.section['subtitle'] as String?,
+      eyebrow: 'Patient Stories',
+      backgroundColor: theme.colorScheme.primary.withValues(alpha: 0.04),
+      centerHeader: true,
+      child: Column(
+        children: [
+          SizedBox(
+            height: 280,
+            child: PageView.builder(
+              controller: _controller,
+              itemCount: items.length,
+              onPageChanged: (i) => setState(() => _index = i),
+              itemBuilder: (context, index) => Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                child: _TestimonialCard(testimonial: items[index]),
+              ),
+            ),
+          ),
+          const SizedBox(height: 20),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: List.generate(items.length, (i) {
+              return AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                margin: const EdgeInsets.symmetric(horizontal: 4),
+                width: i == _index ? 24 : 8,
+                height: 8,
+                decoration: BoxDecoration(
+                  color: i == _index ? theme.colorScheme.secondary : theme.colorScheme.primary.withValues(alpha: 0.2),
+                  borderRadius: BorderRadius.circular(4),
+                ),
+              );
+            }),
+          ),
+        ],
       ),
     );
   }
@@ -607,51 +795,49 @@ class _TestimonialCard extends StatelessWidget {
     final photo = testimonial['photo'] as Map<String, dynamic>?;
 
     return Card(
+      elevation: 0,
       child: Padding(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.all(32),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: List.generate(
-                5,
-                (i) => Icon(
-                  i < rating ? Icons.star : Icons.star_border,
-                  size: 18,
-                  color: theme.colorScheme.secondary,
-                ),
-              ),
-            ),
-            const SizedBox(height: 16),
+            Text('“', style: theme.textTheme.displayMedium?.copyWith(color: theme.colorScheme.secondary, height: 0.8)),
+            const SizedBox(height: 8),
             Expanded(
               child: Text(
-                '"${testimonial['quote'] ?? ''}"',
-                style: theme.textTheme.bodyLarge?.copyWith(fontStyle: FontStyle.italic),
+                testimonial['quote'] as String? ?? '',
+                style: theme.textTheme.bodyLarge?.copyWith(fontStyle: FontStyle.italic, height: 1.7),
               ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 20),
             Row(
               children: [
                 if (photo?['url'] != null)
-                  CircleAvatar(
-                    backgroundImage: NetworkImage(photo!['url'] as String),
-                    radius: 20,
-                  )
+                  CircleAvatar(backgroundImage: NetworkImage(_fullMediaUrl(photo!['url'] as String)), radius: 24)
                 else
                   CircleAvatar(
                     backgroundColor: theme.colorScheme.primary.withValues(alpha: 0.1),
                     child: Text((testimonial['author_name'] as String? ?? '?')[0]),
                   ),
-                const SizedBox(width: 12),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(testimonial['author_name'] as String? ?? '', style: theme.textTheme.titleSmall),
-                    Text(
-                      testimonial['author_role'] as String? ?? '',
-                      style: theme.textTheme.bodySmall,
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(testimonial['author_name'] as String? ?? '', style: theme.textTheme.titleSmall),
+                      Text(testimonial['author_role'] as String? ?? '', style: theme.textTheme.bodySmall),
+                    ],
+                  ),
+                ),
+                Row(
+                  children: List.generate(
+                    5,
+                    (i) => Icon(
+                      i < rating ? Icons.star : Icons.star_border,
+                      size: 16,
+                      color: theme.colorScheme.secondary,
                     ),
-                  ],
+                  ),
                 ),
               ],
             ),
@@ -663,10 +849,11 @@ class _TestimonialCard extends StatelessWidget {
 }
 
 class VideosSection extends StatelessWidget {
-  const VideosSection({super.key, required this.page, required this.section});
+  const VideosSection({super.key, required this.page, required this.section, this.onNavigate});
 
   final Map<String, dynamic> page;
   final Map<String, dynamic> section;
+  final NavigateCallback? onNavigate;
 
   @override
   Widget build(BuildContext context) {
@@ -677,39 +864,34 @@ class VideosSection extends StatelessWidget {
       id: 'media_videos',
       title: section['title'] as String? ?? 'Media',
       subtitle: section['subtitle'] as String?,
+      eyebrow: 'Video Library',
       child: GridView.builder(
         shrinkWrap: true,
         physics: const NeverScrollableScrollPhysics(),
         gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
           crossAxisCount: columns,
-          crossAxisSpacing: 24,
-          mainAxisSpacing: 24,
-          childAspectRatio: 16 / 10,
+          crossAxisSpacing: 28,
+          mainAxisSpacing: 28,
+          childAspectRatio: columns == 1 ? 1.1 : 0.95,
         ),
         itemCount: videos.length,
         itemBuilder: (context, index) {
           final video = videos[index];
+          final embedUrl = video['embed_url'] as String? ?? '';
           return Card(
             clipBehavior: Clip.antiAlias,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Expanded(
-                  child: InkWell(
-                    onTap: () => _openVideo(video['embed_url'] as String?),
-                    child: Container(
-                      width: double.infinity,
-                      color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.08),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(Icons.play_circle_outline, size: 64, color: Theme.of(context).colorScheme.primary),
-                          const SizedBox(height: 8),
-                          Text(video['title'] as String? ?? '', style: Theme.of(context).textTheme.titleSmall),
-                        ],
-                      ),
-                    ),
+                  child: buildIframeEmbed(
+                    url: embedUrl,
+                    viewType: 'video-${video['id'] ?? index}',
                   ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Text(video['title'] as String? ?? '', style: Theme.of(context).textTheme.titleMedium),
                 ),
               ],
             ),
@@ -718,19 +900,76 @@ class VideosSection extends StatelessWidget {
       ),
     );
   }
+}
 
-  Future<void> _openVideo(String? url) async {
-    if (url == null) return;
-    final uri = Uri.parse(url.replaceAll('/embed/', '/watch?v='));
-    if (await canLaunchUrl(uri)) await launchUrl(uri, mode: LaunchMode.externalApplication);
+class GallerySection extends StatelessWidget {
+  const GallerySection({super.key, required this.page, required this.section, this.onNavigate});
+
+  final Map<String, dynamic> page;
+  final Map<String, dynamic> section;
+  final NavigateCallback? onNavigate;
+
+  @override
+  Widget build(BuildContext context) {
+    final items = (page['gallery'] as List<dynamic>? ?? []).cast<Map<String, dynamic>>();
+    final columns = MediaQuery.sizeOf(context).width > 900 ? 4 : MediaQuery.sizeOf(context).width > 600 ? 2 : 1;
+
+    return SectionShell(
+      id: 'gallery',
+      title: section['title'] as String? ?? 'Gallery',
+      subtitle: section['subtitle'] as String?,
+      eyebrow: 'Our Practice',
+      child: GridView.builder(
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: columns,
+          crossAxisSpacing: 16,
+          mainAxisSpacing: 16,
+          childAspectRatio: 1,
+        ),
+        itemCount: items.length,
+        itemBuilder: (context, index) {
+          final item = items[index];
+          final image = item['image'] as Map<String, dynamic>?;
+          return ClipRRect(
+            borderRadius: BorderRadius.circular(12),
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                if (image?['url'] != null)
+                  BrandedImage(url: image!['url'] as String, borderRadius: 12)
+                else
+                  Container(color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.08)),
+                if (item['caption'] != null)
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    child: Container(
+                      padding: const EdgeInsets.all(12),
+                      color: Colors.black54,
+                      child: Text(
+                        item['caption'] as String,
+                        style: const TextStyle(color: Colors.white, fontSize: 13),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
   }
 }
 
 class LocationsSection extends StatelessWidget {
-  const LocationsSection({super.key, required this.page, required this.section});
+  const LocationsSection({super.key, required this.page, required this.section, this.onNavigate});
 
   final Map<String, dynamic> page;
   final Map<String, dynamic> section;
+  final NavigateCallback? onNavigate;
 
   @override
   Widget build(BuildContext context) {
@@ -741,6 +980,7 @@ class LocationsSection extends StatelessWidget {
       id: 'locations',
       title: section['title'] as String? ?? 'Locations',
       subtitle: section['subtitle'] as String?,
+      eyebrow: 'Visit Us',
       child: Column(
         children: locations.map((loc) {
           final hours = (loc['hours'] as List<dynamic>? ?? []).cast<Map<String, dynamic>>();
@@ -754,7 +994,7 @@ class LocationsSection extends StatelessWidget {
                   flex: 3,
                   child: Card(
                     child: Padding(
-                      padding: const EdgeInsets.all(24),
+                      padding: const EdgeInsets.all(28),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -767,38 +1007,22 @@ class LocationsSection extends StatelessWidget {
                               ],
                             ],
                           ),
-                          const SizedBox(height: 12),
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Icon(Icons.location_on, size: 20, color: Theme.of(context).colorScheme.primary),
-                              const SizedBox(width: 8),
-                              Expanded(child: Text(loc['address'] as String? ?? '')),
-                            ],
-                          ),
+                          const SizedBox(height: 16),
+                          _infoLine(context, Icons.location_on, loc['address'] as String? ?? ''),
                           if (loc['phone'] != null) ...[
-                            const SizedBox(height: 8),
-                            Row(
-                              children: [
-                                Icon(Icons.phone, size: 20, color: Theme.of(context).colorScheme.primary),
-                                const SizedBox(width: 8),
-                                Text(loc['phone'] as String),
-                              ],
-                            ),
+                            const SizedBox(height: 10),
+                            _infoLine(context, Icons.phone, loc['phone'] as String),
                           ],
                           if (hours.isNotEmpty) ...[
-                            const SizedBox(height: 16),
+                            const SizedBox(height: 20),
                             Text('Hours', style: Theme.of(context).textTheme.titleSmall),
-                            const SizedBox(height: 8),
+                            const SizedBox(height: 10),
                             ...hours.map(
                               (h) => Padding(
-                                padding: const EdgeInsets.only(bottom: 4),
+                                padding: const EdgeInsets.only(bottom: 6),
                                 child: Row(
                                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                  children: [
-                                    Text(h['days'] as String? ?? ''),
-                                    Text(h['hours'] as String? ?? ''),
-                                  ],
+                                  children: [Text(h['days'] as String? ?? ''), Text(h['hours'] as String? ?? '')],
                                 ),
                               ),
                             ),
@@ -808,27 +1032,16 @@ class LocationsSection extends StatelessWidget {
                     ),
                   ),
                 ),
-                if (isWide) const SizedBox(width: 24),
+                if (isWide) const SizedBox(width: 28),
                 if (loc['map_embed_url'] != null)
                   Expanded(
                     flex: 4,
                     child: Padding(
-                      padding: EdgeInsets.only(top: isWide ? 0 : 16),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(12),
-                        child: AspectRatio(
-                          aspectRatio: 16 / 10,
-                          child: Container(
-                            color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.05),
-                            child: Center(
-                              child: OutlinedButton.icon(
-                                onPressed: () => _openMap(loc['map_embed_url'] as String),
-                                icon: const Icon(Icons.map),
-                                label: const Text('View on Map'),
-                              ),
-                            ),
-                          ),
-                        ),
+                      padding: EdgeInsets.only(top: isWide ? 0 : 20),
+                      child: buildIframeEmbed(
+                        url: loc['map_embed_url'] as String,
+                        viewType: 'map-${loc['id'] ?? loc['name']}',
+                        aspectRatio: 16 / 11,
                       ),
                     ),
                   ),
@@ -840,61 +1053,94 @@ class LocationsSection extends StatelessWidget {
     );
   }
 
-  Future<void> _openMap(String url) async {
-    final uri = Uri.parse(url);
-    if (await canLaunchUrl(uri)) await launchUrl(uri, mode: LaunchMode.externalApplication);
+  Widget _infoLine(BuildContext context, IconData icon, String text) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(icon, size: 20, color: Theme.of(context).colorScheme.primary),
+        const SizedBox(width: 10),
+        Expanded(child: Text(text, style: Theme.of(context).textTheme.bodyLarge)),
+      ],
+    );
   }
 }
 
 class ContactStripSection extends StatelessWidget {
-  const ContactStripSection({super.key, required this.page, required this.section});
+  const ContactStripSection({super.key, required this.page, required this.section, this.onNavigate});
 
   final Map<String, dynamic> page;
   final Map<String, dynamic> section;
+  final NavigateCallback? onNavigate;
 
   @override
   Widget build(BuildContext context) {
     final contact = page['contact'] as Map<String, dynamic>? ?? {};
+    final locations = (page['locations'] as List<dynamic>? ?? []).cast<Map<String, dynamic>>();
+    final primary = locations.cast<Map<String, dynamic>?>().firstWhere(
+          (l) => l?['is_primary'] == true,
+          orElse: () => locations.isNotEmpty ? locations.first : null,
+        );
     final theme = Theme.of(context);
+    final isWide = MediaQuery.sizeOf(context).width > 800;
 
     return Container(
       key: const Key('section-contact_strip'),
       width: double.infinity,
-      color: theme.colorScheme.primary,
-      padding: EdgeInsets.symmetric(
-        horizontal: sectionHorizontalPadding(context),
-        vertical: 32,
-      ),
+      margin: EdgeInsets.symmetric(horizontal: sectionHorizontalPadding(context), vertical: 24),
       child: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 1200),
-          child: Wrap(
-            alignment: WrapAlignment.spaceAround,
-            spacing: 24,
-            runSpacing: 16,
-            children: [
-              if (contact['phone'] != null)
-                _ContactChip(
-                  icon: Icons.phone,
-                  label: contact['phone'] as String,
-                  onTap: () => _launch('tel:${contact['phone']}'),
-                  light: true,
-                ),
-              if (contact['email'] != null)
-                _ContactChip(
-                  icon: Icons.email,
-                  label: contact['email'] as String,
-                  onTap: () => _launch('mailto:${contact['email']}'),
-                  light: true,
-                ),
-              if (contact['whatsapp'] != null)
-                _ContactChip(
-                  icon: Icons.chat,
-                  label: 'WhatsApp',
-                  onTap: () => _launch('https://wa.me/${(contact['whatsapp'] as String).replaceAll(RegExp(r'[^0-9]'), '')}'),
-                  light: true,
-                ),
-            ],
+          constraints: const BoxConstraints(maxWidth: AppDecorations.maxContentWidth),
+          child: Card(
+            color: theme.colorScheme.primary,
+            elevation: 8,
+            shadowColor: theme.colorScheme.primary.withValues(alpha: 0.3),
+            child: Padding(
+              padding: EdgeInsets.all(isWide ? 40 : 28),
+              child: Flex(
+                direction: isWide ? Axis.horizontal : Axis.vertical,
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Schedule Your Consultation',
+                          style: theme.textTheme.headlineSmall?.copyWith(color: Colors.white),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          primary?['address'] as String? ?? 'Contact us to book an appointment.',
+                          style: theme.textTheme.bodyMedium?.copyWith(color: Colors.white.withValues(alpha: 0.85)),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (isWide) const SizedBox(width: 32),
+                  Wrap(
+                    spacing: 12,
+                    runSpacing: 12,
+                    children: [
+                      if (contact['phone'] != null)
+                        _ContactChip(
+                          icon: Icons.phone,
+                          label: contact['phone'] as String,
+                          onTap: () => _launch('tel:${contact['phone']}'),
+                          light: true,
+                        ),
+                      ElevatedButton(
+                        onPressed: () => onNavigate?.call('contact_form'),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: theme.colorScheme.secondary,
+                          foregroundColor: Colors.white,
+                        ),
+                        child: const Text('Book Now'),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
           ),
         ),
       ),
@@ -908,10 +1154,11 @@ class ContactStripSection extends StatelessWidget {
 }
 
 class CtaBannerSection extends StatelessWidget {
-  const CtaBannerSection({super.key, required this.page, required this.section});
+  const CtaBannerSection({super.key, required this.page, required this.section, this.onNavigate});
 
   final Map<String, dynamic> page;
   final Map<String, dynamic> section;
+  final NavigateCallback? onNavigate;
 
   @override
   Widget build(BuildContext context) {
@@ -922,18 +1169,15 @@ class CtaBannerSection extends StatelessWidget {
     return Container(
       key: const Key('section-cta_banner'),
       width: double.infinity,
-      padding: EdgeInsets.symmetric(
-        horizontal: sectionHorizontalPadding(context),
-        vertical: 72,
-      ),
+      padding: EdgeInsets.symmetric(horizontal: sectionHorizontalPadding(context), vertical: AppDecorations.sectionPaddingY),
       decoration: BoxDecoration(
         gradient: LinearGradient(
-          colors: [theme.colorScheme.primary, theme.colorScheme.primary.withValues(alpha: 0.85)],
+          colors: [theme.colorScheme.primary, theme.colorScheme.primary.withValues(alpha: 0.88)],
         ),
       ),
       child: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 800),
+          constraints: const BoxConstraints(maxWidth: 840),
           child: Column(
             children: [
               Text(
@@ -946,32 +1190,26 @@ class CtaBannerSection extends StatelessWidget {
                 Text(
                   cta['description'] as String,
                   textAlign: TextAlign.center,
-                  style: theme.textTheme.bodyLarge?.copyWith(color: Colors.white.withValues(alpha: 0.9)),
+                  style: theme.textTheme.bodyLarge?.copyWith(color: Colors.white.withValues(alpha: 0.9), height: 1.7),
                 ),
               ],
               const SizedBox(height: 32),
               ElevatedButton(
-                onPressed: () {},
+                onPressed: () => onNavigate?.call(cta['primary_action'] as String? ?? 'contact_form'),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: theme.colorScheme.secondary,
                   foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(horizontal: 36, vertical: 18),
                 ),
                 child: Text(cta['primary_label'] as String? ?? 'Get in Touch'),
               ),
               if (badges.isNotEmpty) ...[
                 const SizedBox(height: 32),
                 Wrap(
-                  spacing: 16,
-                  runSpacing: 8,
+                  spacing: 20,
+                  runSpacing: 10,
                   alignment: WrapAlignment.center,
-                  children: badges
-                      .map(
-                        (b) => Text(
-                          '✓ $b',
-                          style: theme.textTheme.bodySmall?.copyWith(color: Colors.white.withValues(alpha: 0.85)),
-                        ),
-                      )
-                      .toList(),
+                  children: badges.map((b) => _TrustBadge(text: b)).toList(),
                 ),
               ],
             ],
@@ -983,10 +1221,11 @@ class CtaBannerSection extends StatelessWidget {
 }
 
 class ContactFormSection extends ConsumerStatefulWidget {
-  const ContactFormSection({super.key, required this.page, required this.section});
+  const ContactFormSection({super.key, required this.page, required this.section, this.onNavigate});
 
   final Map<String, dynamic> page;
   final Map<String, dynamic> section;
+  final NavigateCallback? onNavigate;
 
   @override
   ConsumerState<ContactFormSection> createState() => _ContactFormSectionState();
@@ -1014,20 +1253,20 @@ class _ContactFormSectionState extends ConsumerState<ContactFormSection> {
   @override
   Widget build(BuildContext context) {
     final contact = widget.page['contact'] as Map<String, dynamic>? ?? {};
-    final formEnabled = contact['form_enabled'] as bool? ?? true;
     final isWide = MediaQuery.sizeOf(context).width > 800;
 
     return SectionShell(
       id: 'contact_form',
       title: widget.section['title'] as String? ?? 'Contact',
       subtitle: widget.section['subtitle'] as String?,
+      eyebrow: 'Get In Touch',
       child: isWide
           ? Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Expanded(child: _buildInfo(contact)),
                 const SizedBox(width: 48),
-                Expanded(child: formEnabled ? _buildForm(contact) : const SizedBox.shrink()),
+                Expanded(child: contact['form_enabled'] as bool? ?? true ? _buildForm(contact) : const SizedBox.shrink()),
               ],
             )
           : Column(
@@ -1035,7 +1274,7 @@ class _ContactFormSectionState extends ConsumerState<ContactFormSection> {
               children: [
                 _buildInfo(contact),
                 const SizedBox(height: 32),
-                if (formEnabled) _buildForm(contact),
+                if (contact['form_enabled'] as bool? ?? true) _buildForm(contact),
               ],
             ),
     );
@@ -1046,20 +1285,25 @@ class _ContactFormSectionState extends ConsumerState<ContactFormSection> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Let\'s connect', style: Theme.of(context).textTheme.headlineSmall),
-        const SizedBox(height: 16),
-        if (contact['email'] != null) _infoRow(Icons.email, contact['email'] as String),
-        if (contact['phone'] != null) _infoRow(Icons.phone, contact['phone'] as String),
+        Text('Ready to begin?', style: Theme.of(context).textTheme.headlineSmall),
+        const SizedBox(height: 12),
+        Text(
+          'Send a message and our team will respond within one business day.',
+          style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
+              ),
+        ),
+        const SizedBox(height: 24),
+        if (contact['email'] != null) _infoRow(Icons.email_outlined, contact['email'] as String),
+        if (contact['phone'] != null) _infoRow(Icons.phone_outlined, contact['phone'] as String),
         if (socials.isNotEmpty) ...[
-          const SizedBox(height: 24),
+          const SizedBox(height: 28),
+          Text('Connect', style: Theme.of(context).textTheme.titleSmall),
+          const SizedBox(height: 12),
           Wrap(
-            spacing: 12,
-            children: socials.map((s) {
-              return ActionChip(
-                label: Text(s['label'] as String? ?? s['platform'] as String? ?? ''),
-                onPressed: () => _launchUrl(s['url'] as String?),
-              );
-            }).toList(),
+            spacing: 10,
+            runSpacing: 10,
+            children: socials.map((s) => _SocialButton(link: s)).toList(),
           ),
         ],
       ],
@@ -1068,10 +1312,10 @@ class _ContactFormSectionState extends ConsumerState<ContactFormSection> {
 
   Widget _infoRow(IconData icon, String text) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.only(bottom: 14),
       child: Row(
         children: [
-          Icon(icon, size: 20, color: Theme.of(context).colorScheme.primary),
+          Icon(icon, size: 22, color: Theme.of(context).colorScheme.secondary),
           const SizedBox(width: 12),
           Text(text, style: Theme.of(context).textTheme.bodyLarge),
         ],
@@ -1083,10 +1327,10 @@ class _ContactFormSectionState extends ConsumerState<ContactFormSection> {
     if (_successMessage != null) {
       return Card(
         child: Padding(
-          padding: const EdgeInsets.all(32),
+          padding: const EdgeInsets.all(40),
           child: Column(
             children: [
-              Icon(Icons.check_circle, size: 48, color: Theme.of(context).colorScheme.secondary),
+              Icon(Icons.check_circle, size: 56, color: Theme.of(context).colorScheme.secondary),
               const SizedBox(height: 16),
               Text(_successMessage!, textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodyLarge),
             ],
@@ -1097,20 +1341,20 @@ class _ContactFormSectionState extends ConsumerState<ContactFormSection> {
 
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.all(28),
         child: Form(
           key: _formKey,
           child: Column(
             children: [
               TextFormField(
                 controller: _nameController,
-                decoration: const InputDecoration(labelText: 'Name'),
+                decoration: const InputDecoration(labelText: 'Full Name'),
                 validator: (v) => v == null || v.length < 2 ? 'Enter your name' : null,
               ),
               const SizedBox(height: 16),
               TextFormField(
                 controller: _emailController,
-                decoration: const InputDecoration(labelText: 'Email'),
+                decoration: const InputDecoration(labelText: 'Email Address'),
                 keyboardType: TextInputType.emailAddress,
                 validator: (v) => v == null || !v.contains('@') ? 'Enter a valid email' : null,
               ),
@@ -1122,7 +1366,7 @@ class _ContactFormSectionState extends ConsumerState<ContactFormSection> {
               const SizedBox(height: 16),
               TextFormField(
                 controller: _messageController,
-                decoration: const InputDecoration(labelText: 'Message'),
+                decoration: const InputDecoration(labelText: 'How can we help?'),
                 maxLines: 5,
                 validator: (v) => v == null || v.length < 10 ? 'Message must be at least 10 characters' : null,
               ),
@@ -1173,12 +1417,6 @@ class _ContactFormSectionState extends ConsumerState<ContactFormSection> {
       });
     }
   }
-
-  Future<void> _launchUrl(String? url) async {
-    if (url == null) return;
-    final uri = Uri.parse(url);
-    if (await canLaunchUrl(uri)) await launchUrl(uri);
-  }
 }
 
 class DemoBanner extends StatelessWidget {
@@ -1200,7 +1438,7 @@ class DemoBanner extends StatelessWidget {
               const SizedBox(width: 8),
               Flexible(
                 child: Text(
-                  'DEMO / PLACEHOLDER CONTENT — Replace all content via the admin panel.',
+                  'DEMO CONTENT — Replace all text, images, and videos via Admin Login.',
                   textAlign: TextAlign.center,
                   style: TextStyle(color: Colors.brown.shade800, fontSize: 13, fontWeight: FontWeight.w500),
                 ),
@@ -1214,46 +1452,109 @@ class DemoBanner extends StatelessWidget {
 }
 
 class SiteFooter extends StatelessWidget {
-  const SiteFooter({super.key, required this.page});
+  const SiteFooter({super.key, required this.page, this.onNavigate});
 
   final Map<String, dynamic> page;
+  final NavigateCallback? onNavigate;
 
   @override
   Widget build(BuildContext context) {
     final footer = page['footer'] as Map<String, dynamic>? ?? {};
     final site = page['site'] as Map<String, dynamic>? ?? {};
+    final services = (page['services'] as List<dynamic>? ?? []).cast<Map<String, dynamic>>();
+    final contact = page['contact'] as Map<String, dynamic>? ?? {};
     final theme = Theme.of(context);
+    final columns = (footer['columns'] as List<dynamic>? ?? []).cast<Map<String, dynamic>>();
+    final isWide = MediaQuery.sizeOf(context).width > 900;
 
     return Container(
       width: double.infinity,
-      color: theme.colorScheme.primary.withValues(alpha: 0.05),
-      padding: EdgeInsets.symmetric(
-        horizontal: sectionHorizontalPadding(context),
-        vertical: 48,
-      ),
+      color: theme.colorScheme.primary,
+      padding: EdgeInsets.symmetric(horizontal: sectionHorizontalPadding(context), vertical: 56),
       child: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 1200),
+          constraints: const BoxConstraints(maxWidth: AppDecorations.maxContentWidth),
           child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                site['site_name'] as String? ?? 'Portfolio',
-                style: theme.textTheme.titleLarge,
+              Flex(
+                direction: isWide ? Axis.horizontal : Axis.vertical,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    flex: 2,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(site['site_name'] as String? ?? 'Portfolio', style: theme.textTheme.titleLarge?.copyWith(color: Colors.white)),
+                        const SizedBox(height: 12),
+                        Text(
+                          footer['about_text'] as String? ?? '',
+                          style: theme.textTheme.bodyMedium?.copyWith(color: Colors.white.withValues(alpha: 0.8), height: 1.6),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (isWide) const SizedBox(width: 48),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Services', style: theme.textTheme.titleSmall?.copyWith(color: theme.colorScheme.secondary)),
+                        const SizedBox(height: 12),
+                        ...services.take(5).map(
+                              (s) => Padding(
+                                padding: const EdgeInsets.only(bottom: 8),
+                                child: InkWell(
+                                  onTap: () => onNavigate?.call('services'),
+                                  child: Text(
+                                    s['title'] as String? ?? '',
+                                    style: theme.textTheme.bodyMedium?.copyWith(color: Colors.white.withValues(alpha: 0.85)),
+                                  ),
+                                ),
+                              ),
+                            ),
+                      ],
+                    ),
+                  ),
+                  if (isWide) const SizedBox(width: 48),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Contact', style: theme.textTheme.titleSmall?.copyWith(color: theme.colorScheme.secondary)),
+                        const SizedBox(height: 12),
+                        if (contact['phone'] != null)
+                          Text(contact['phone'] as String, style: theme.textTheme.bodyMedium?.copyWith(color: Colors.white.withValues(alpha: 0.85))),
+                        if (contact['email'] != null) ...[
+                          const SizedBox(height: 8),
+                          Text(contact['email'] as String, style: theme.textTheme.bodyMedium?.copyWith(color: Colors.white.withValues(alpha: 0.85))),
+                        ],
+                        ...columns.expand((col) {
+                          final items = (col['items'] as List<dynamic>? ?? []).cast<String>();
+                          return [
+                            const SizedBox(height: 16),
+                            Text(col['title'] as String? ?? '', style: theme.textTheme.titleSmall?.copyWith(color: theme.colorScheme.secondary)),
+                            const SizedBox(height: 8),
+                            ...items.map(
+                              (item) => Padding(
+                                padding: const EdgeInsets.only(bottom: 6),
+                                child: Text(item, style: theme.textTheme.bodySmall?.copyWith(color: Colors.white.withValues(alpha: 0.75))),
+                              ),
+                            ),
+                          ];
+                        }),
+                      ],
+                    ),
+                  ),
+                ],
               ),
-              if (footer['about_text'] != null) ...[
-                const SizedBox(height: 12),
-                Text(
-                  footer['about_text'] as String,
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.bodyMedium,
-                ),
-              ],
-              const SizedBox(height: 24),
-              Divider(color: theme.dividerColor),
-              const SizedBox(height: 16),
+              const SizedBox(height: 40),
+              Divider(color: Colors.white.withValues(alpha: 0.15)),
+              const SizedBox(height: 20),
               Text(
                 footer['copyright_text'] as String? ?? '© ${DateTime.now().year} All rights reserved.',
-                style: theme.textTheme.bodySmall,
+                style: theme.textTheme.bodySmall?.copyWith(color: Colors.white.withValues(alpha: 0.6)),
               ),
             ],
           ),
@@ -1264,26 +1565,91 @@ class SiteFooter extends StatelessWidget {
 }
 
 class _Badge extends StatelessWidget {
-  const _Badge({required this.text, this.outlined = false});
+  const _Badge({required this.text, this.outlined = false, this.icon});
 
   final String text;
   final bool outlined;
+  final IconData? icon;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
       decoration: BoxDecoration(
         color: outlined ? Colors.transparent : theme.colorScheme.secondary.withValues(alpha: 0.15),
         border: outlined ? Border.all(color: theme.colorScheme.secondary) : null,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(24),
       ),
-      child: Text(
-        text,
-        style: theme.textTheme.labelLarge?.copyWith(
-          color: outlined ? theme.colorScheme.secondary : theme.colorScheme.primary,
-          fontSize: 12,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (icon != null) ...[
+            Icon(icon, size: 14, color: theme.colorScheme.secondary),
+            const SizedBox(width: 6),
+          ],
+          Text(
+            text,
+            style: theme.textTheme.labelLarge?.copyWith(
+              color: outlined ? theme.colorScheme.secondary : theme.colorScheme.primary,
+              fontSize: 12,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SpecialtyChip extends StatelessWidget {
+  const _SpecialtyChip({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.primary.withValues(alpha: 0.06),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: theme.colorScheme.primary.withValues(alpha: 0.12)),
+      ),
+      child: Text(label, style: theme.textTheme.labelLarge?.copyWith(color: theme.colorScheme.primary)),
+    );
+  }
+}
+
+class _InfoCard extends StatelessWidget {
+  const _InfoCard({required this.icon, required this.title, required this.lines});
+
+  final IconData icon;
+  final String title;
+  final List<String> lines;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(icon, color: theme.colorScheme.secondary, size: 20),
+                const SizedBox(width: 10),
+                Text(title, style: theme.textTheme.titleSmall),
+              ],
+            ),
+            const SizedBox(height: 12),
+            ...lines.map((line) => Padding(
+                  padding: const EdgeInsets.only(bottom: 4),
+                  child: Text(line, style: theme.textTheme.bodyMedium),
+                )),
+          ],
         ),
       ),
     );
@@ -1291,12 +1657,7 @@ class _Badge extends StatelessWidget {
 }
 
 class _ContactChip extends StatelessWidget {
-  const _ContactChip({
-    required this.icon,
-    required this.label,
-    required this.onTap,
-    this.light = false,
-  });
+  const _ContactChip({required this.icon, required this.label, required this.onTap, this.light = false});
 
   final IconData icon;
   final String label;
@@ -1315,13 +1676,7 @@ class _ContactChip extends StatelessWidget {
           children: [
             Icon(icon, color: light ? Colors.white : Theme.of(context).colorScheme.primary, size: 20),
             const SizedBox(width: 8),
-            Text(
-              label,
-              style: TextStyle(
-                color: light ? Colors.white : Theme.of(context).colorScheme.onSurface,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
+            Text(label, style: TextStyle(color: light ? Colors.white : Theme.of(context).colorScheme.onSurface, fontWeight: FontWeight.w500)),
           ],
         ),
       ),
@@ -1329,25 +1684,81 @@ class _ContactChip extends StatelessWidget {
   }
 }
 
+class _TrustBadge extends StatelessWidget {
+  const _TrustBadge({required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const Icon(Icons.check_circle, color: Colors.white70, size: 16),
+        const SizedBox(width: 6),
+        Text(text, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Colors.white.withValues(alpha: 0.85))),
+      ],
+    );
+  }
+}
+
+class _SocialButton extends StatelessWidget {
+  const _SocialButton({required this.link});
+
+  final Map<String, dynamic> link;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return OutlinedButton.icon(
+      onPressed: () => _launchUrl(link['url'] as String?),
+      icon: Icon(_socialIcon(link['platform'] as String?), size: 18),
+      label: Text(link['label'] as String? ?? link['platform'] as String? ?? ''),
+      style: OutlinedButton.styleFrom(foregroundColor: theme.colorScheme.primary),
+    );
+  }
+
+  IconData _socialIcon(String? platform) => switch (platform) {
+        'linkedin' => Icons.work_outline,
+        'facebook' => Icons.facebook,
+        'instagram' => Icons.camera_alt_outlined,
+        _ => Icons.link,
+      };
+}
+
+String _fullMediaUrl(String? url) {
+  if (url == null) return '';
+  return url.startsWith('http') ? url : '${AppConfig.apiBaseUrl}$url';
+}
+
+Future<void> _launchUrl(String? url) async {
+  if (url == null || url.isEmpty) return;
+  final uri = Uri.parse(url);
+  if (await canLaunchUrl(uri)) await launchUrl(uri);
+}
+
 Widget buildSectionWidget({
   required String key,
   required Map<String, dynamic> page,
   required Map<String, dynamic> section,
+  NavigateCallback? onNavigate,
 }) {
   return switch (key) {
-    'hero' => HeroSection(page: page),
-    'about' => AboutSection(page: page, section: section),
-    'statistics' => StatisticsSection(page: page, section: section),
-    'services' => ServicesSection(page: page, section: section),
-    'qualifications' => QualificationsSection(page: page, section: section),
-    'experience' => ExperienceSection(page: page, section: section),
-    'testimonials' => TestimonialsSection(page: page, section: section),
-    'media_videos' => VideosSection(page: page, section: section),
-    'videos' => VideosSection(page: page, section: section),
-    'locations' => LocationsSection(page: page, section: section),
-    'contact_strip' => ContactStripSection(page: page, section: section),
-    'cta_banner' => CtaBannerSection(page: page, section: section),
-    'contact_form' => ContactFormSection(page: page, section: section),
+    'hero' => HeroSection(page: page, onNavigate: onNavigate),
+    'about' => AboutSection(page: page, section: section, onNavigate: onNavigate),
+    'statistics' => StatisticsSection(page: page, section: section, onNavigate: onNavigate),
+    'services' => ServicesSection(page: page, section: section, onNavigate: onNavigate),
+    'qualifications' => QualificationsSection(page: page, section: section, onNavigate: onNavigate),
+    'organizations' => OrganizationsSection(page: page, section: section, onNavigate: onNavigate),
+    'experience' => ExperienceSection(page: page, section: section, onNavigate: onNavigate),
+    'testimonials' => TestimonialsSection(page: page, section: section, onNavigate: onNavigate),
+    'media_videos' => VideosSection(page: page, section: section, onNavigate: onNavigate),
+    'videos' => VideosSection(page: page, section: section, onNavigate: onNavigate),
+    'gallery' => GallerySection(page: page, section: section, onNavigate: onNavigate),
+    'locations' => LocationsSection(page: page, section: section, onNavigate: onNavigate),
+    'contact_strip' => ContactStripSection(page: page, section: section, onNavigate: onNavigate),
+    'cta_banner' => CtaBannerSection(page: page, section: section, onNavigate: onNavigate),
+    'contact_form' => ContactFormSection(page: page, section: section, onNavigate: onNavigate),
     _ => SectionShell(
         id: key,
         title: section['title'] as String? ?? key,

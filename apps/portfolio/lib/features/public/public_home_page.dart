@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:portfolio/features/public/providers/page_provider.dart';
+import 'package:portfolio/features/public/widgets/site_navigation.dart';
 import 'package:portfolio/features/public/widgets/section_widgets.dart';
 
 class PublicHomePage extends ConsumerStatefulWidget {
@@ -11,6 +12,7 @@ class PublicHomePage extends ConsumerStatefulWidget {
 }
 
 class _PublicHomePageState extends ConsumerState<PublicHomePage> {
+  final _scrollController = ScrollController();
   final _sectionKeys = <String, GlobalKey>{};
 
   GlobalKey _keyFor(String sectionKey) =>
@@ -21,10 +23,17 @@ class _PublicHomePageState extends ConsumerState<PublicHomePage> {
     if (key?.currentContext != null) {
       Scrollable.ensureVisible(
         key!.currentContext!,
-        duration: const Duration(milliseconds: 500),
-        curve: Curves.easeInOut,
+        duration: const Duration(milliseconds: 600),
+        curve: Curves.easeInOutCubic,
+        alignment: 0.08,
       );
     }
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
   }
 
   @override
@@ -46,11 +55,7 @@ class _PublicHomePageState extends ConsumerState<PublicHomePage> {
                 const SizedBox(height: 16),
                 Text('Unable to load portfolio', style: Theme.of(context).textTheme.titleLarge),
                 const SizedBox(height: 8),
-                Text(
-                  error.toString(),
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
+                Text(error.toString(), textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodySmall),
                 const SizedBox(height: 24),
                 ElevatedButton(
                   onPressed: () => ref.invalidate(activePublicPageProvider),
@@ -63,6 +68,7 @@ class _PublicHomePageState extends ConsumerState<PublicHomePage> {
       ),
       data: (page) => _PublicPageContent(
         page: page,
+        scrollController: _scrollController,
         keyFor: _keyFor,
         onNavigate: _scrollToSection,
       ),
@@ -73,11 +79,13 @@ class _PublicHomePageState extends ConsumerState<PublicHomePage> {
 class _PublicPageContent extends StatelessWidget {
   const _PublicPageContent({
     required this.page,
+    required this.scrollController,
     required this.keyFor,
     required this.onNavigate,
   });
 
   final Map<String, dynamic> page;
+  final ScrollController scrollController;
   final GlobalKey Function(String) keyFor;
   final void Function(String) onNavigate;
 
@@ -87,25 +95,18 @@ class _PublicPageContent extends StatelessWidget {
     final navigation = (page['navigation'] as List<dynamic>? ?? []).cast<Map<String, dynamic>>();
     final demoActive = page['demo_content_active'] as bool? ?? false;
     final site = page['site'] as Map<String, dynamic>? ?? {};
+    final contact = page['contact'] as Map<String, dynamic>? ?? {};
 
     return Scaffold(
       body: CustomScrollView(
+        controller: scrollController,
         slivers: [
           if (demoActive) const SliverToBoxAdapter(child: DemoBanner()),
-          SliverAppBar(
-            pinned: true,
-            floating: true,
-            title: Text(site['site_name'] as String? ?? 'Portfolio'),
-            actions: [
-              if (MediaQuery.sizeOf(context).width > 600)
-                ...navigation.map((item) {
-                  return TextButton(
-                    onPressed: () => onNavigate(item['target'] as String? ?? ''),
-                    child: Text(item['label'] as String? ?? ''),
-                  );
-                }),
-              const SizedBox(width: 8),
-            ],
+          SiteNavigation(
+            site: site,
+            navigation: navigation,
+            contact: contact,
+            onNavigate: onNavigate,
           ),
           SliverList(
             delegate: SliverChildBuilderDelegate(
@@ -115,10 +116,15 @@ class _PublicPageContent extends StatelessWidget {
                   final sectionKey = section['key'] as String? ?? '';
                   return KeyedSubtree(
                     key: keyFor(sectionKey),
-                    child: buildSectionWidget(key: sectionKey, page: page, section: section),
+                    child: buildSectionWidget(
+                      key: sectionKey,
+                      page: page,
+                      section: section,
+                      onNavigate: onNavigate,
+                    ),
                   );
                 }
-                return SiteFooter(page: page);
+                return SiteFooter(page: page, onNavigate: onNavigate);
               },
               childCount: sections.length + 1,
             ),

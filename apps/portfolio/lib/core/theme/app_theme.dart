@@ -86,10 +86,11 @@ class AppTheme {
       cardTheme: CardThemeData(
         elevation: 0,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-          side: BorderSide(color: primary.withValues(alpha: 0.08)),
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(color: primary.withValues(alpha: 0.06)),
         ),
         color: Colors.white,
+        shadowColor: primary.withValues(alpha: 0.12),
       ),
       dividerTheme: DividerThemeData(color: primary.withValues(alpha: 0.1)),
     );
