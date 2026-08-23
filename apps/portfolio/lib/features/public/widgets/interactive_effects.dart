@@ -1,73 +1,60 @@
 import 'package:flutter/material.dart';
 
-/// Wraps the public site with a subtle cursor follower and consistent hover affordances.
-class InteractiveSiteShell extends StatefulWidget {
-  const InteractiveSiteShell({super.key, required this.child});
+/// Subtle lift on hover — transform only, no overlay/decoration layers.
+class HoverLift extends StatefulWidget {
+  const HoverLift({
+    super.key,
+    required this.child,
+    this.lift = 4,
+    this.enabled = true,
+  });
 
   final Widget child;
+  final double lift;
+  final bool enabled;
 
   @override
-  State<InteractiveSiteShell> createState() => _InteractiveSiteShellState();
+  State<HoverLift> createState() => _HoverLiftState();
 }
 
-class _InteractiveSiteShellState extends State<InteractiveSiteShell> {
-  Offset? _pointer;
+class _HoverLiftState extends State<HoverLift> {
+  bool _hovered = false;
 
   @override
   Widget build(BuildContext context) {
+    if (!widget.enabled) return widget.child;
+
     return MouseRegion(
-      onHover: (event) => setState(() => _pointer = event.localPosition),
-      onExit: (_) => setState(() => _pointer = null),
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          widget.child,
-          if (_pointer != null)
-            IgnorePointer(
-              child: AnimatedPositioned(
-                duration: const Duration(milliseconds: 90),
-                curve: Curves.easeOut,
-                left: _pointer!.dx - 14,
-                top: _pointer!.dy - 14,
-                child: Container(
-                  width: 28,
-                  height: 28,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: Theme.of(context).colorScheme.secondary.withValues(alpha: 0.55),
-                      width: 2,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-        ],
+      onEnter: (_) => setState(() => _hovered = true),
+      onExit: (_) => setState(() => _hovered = false),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        curve: Curves.easeOut,
+        transform: _hovered
+            ? (Matrix4.identity()..setTranslationRaw(0, -widget.lift, 0))
+            : Matrix4.identity(),
+        child: widget.child,
       ),
     );
   }
 }
 
-/// Adds pointer cursor and optional hover lift to tappable controls.
-class InteractiveTapTarget extends StatefulWidget {
-  const InteractiveTapTarget({
+/// Nav link with underline hover — no full-page side effects.
+class NavLinkButton extends StatefulWidget {
+  const NavLinkButton({
     super.key,
-    required this.child,
+    required this.label,
     required this.onTap,
-    this.hoverLift = false,
-    this.borderRadius = 12,
   });
 
-  final Widget child;
+  final String label;
   final VoidCallback onTap;
-  final bool hoverLift;
-  final double borderRadius;
 
   @override
-  State<InteractiveTapTarget> createState() => _InteractiveTapTargetState();
+  State<NavLinkButton> createState() => _NavLinkButtonState();
 }
 
-class _InteractiveTapTargetState extends State<InteractiveTapTarget> {
+class _NavLinkButtonState extends State<NavLinkButton> {
   bool _hovered = false;
 
   @override
@@ -76,79 +63,33 @@ class _InteractiveTapTargetState extends State<InteractiveTapTarget> {
       cursor: SystemMouseCursors.click,
       onEnter: (_) => setState(() => _hovered = true),
       onExit: (_) => setState(() => _hovered = false),
-      child: GestureDetector(
-        onTap: widget.onTap,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
-          curve: Curves.easeOut,
-          transform: widget.hoverLift && _hovered
-              ? (Matrix4.identity()..setTranslationRaw(0, -3, 0))
-              : Matrix4.identity(),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(widget.borderRadius),
-            boxShadow: widget.hoverLift && _hovered
-                ? [
-                    BoxShadow(
-                      color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.12),
-                      blurRadius: 18,
-                      offset: const Offset(0, 8),
-                    ),
-                  ]
-                : null,
-          ),
-          child: widget.child,
+      child: TextButton(
+        onPressed: widget.onTap,
+        style: TextButton.styleFrom(
+          foregroundColor: Colors.white,
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         ),
-      ),
-    );
-  }
-}
-
-/// Card-style hover lift for non-button content blocks.
-class HoverLiftCard extends StatefulWidget {
-  const HoverLiftCard({
-    super.key,
-    required this.child,
-    this.onTap,
-    this.padding = EdgeInsets.zero,
-  });
-
-  final Widget child;
-  final VoidCallback? onTap;
-  final EdgeInsets padding;
-
-  @override
-  State<HoverLiftCard> createState() => _HoverLiftCardState();
-}
-
-class _HoverLiftCardState extends State<HoverLiftCard> {
-  bool _hovered = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return MouseRegion(
-      cursor: widget.onTap != null ? SystemMouseCursors.click : SystemMouseCursors.basic,
-      onEnter: (_) => setState(() => _hovered = true),
-      onExit: (_) => setState(() => _hovered = false),
-      child: GestureDetector(
-        onTap: widget.onTap,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          padding: widget.padding,
-          transform: _hovered ? (Matrix4.identity()..setTranslationRaw(0, -4, 0)) : Matrix4.identity(),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
-            boxShadow: _hovered
-                ? [
-                    BoxShadow(
-                      color: theme.colorScheme.primary.withValues(alpha: 0.14),
-                      blurRadius: 22,
-                      offset: const Offset(0, 10),
-                    ),
-                  ]
-                : [],
-          ),
-          child: widget.child,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              widget.label,
+              style: TextStyle(
+                color: _hovered ? Colors.white : Colors.white.withValues(alpha: 0.92),
+                fontWeight: _hovered ? FontWeight.w600 : FontWeight.w500,
+              ),
+            ),
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 180),
+              margin: const EdgeInsets.only(top: 4),
+              height: 2,
+              width: _hovered ? 24 : 0,
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.secondary,
+                borderRadius: BorderRadius.circular(1),
+              ),
+            ),
+          ],
         ),
       ),
     );

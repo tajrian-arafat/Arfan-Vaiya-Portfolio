@@ -99,21 +99,33 @@ class HeroSection extends StatelessWidget {
       width: double.infinity,
       decoration: BoxDecoration(
         gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
           colors: [
             theme.colorScheme.primary,
-            theme.colorScheme.primary.withValues(alpha: 0.92),
-            const Color(0xFF051525),
+            Color.lerp(theme.colorScheme.primary, const Color(0xFF051525), 0.55)!,
+            const Color(0xFF030D18),
           ],
         ),
       ),
       child: Stack(
         children: [
+          Positioned(
+            top: -120,
+            left: -80,
+            child: Container(
+              width: 320,
+              height: 320,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: theme.colorScheme.secondary.withValues(alpha: 0.08),
+              ),
+            ),
+          ),
           if (imageUrl != null)
             Positioned.fill(
               child: Opacity(
-                opacity: 0.18,
+                opacity: 0.07,
                 child: BrandedImage(url: imageUrl, fit: BoxFit.cover, borderRadius: 0),
               ),
             ),
@@ -125,7 +137,7 @@ class HeroSection extends StatelessWidget {
               height: 260,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: theme.colorScheme.secondary.withValues(alpha: 0.12),
+                color: theme.colorScheme.secondary.withValues(alpha: 0.1),
               ),
             ),
           ),
@@ -523,10 +535,11 @@ class _ServiceCardState extends State<_ServiceCard> {
       cursor: SystemMouseCursors.click,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
-        transform: Matrix4.translationValues(0, _hovered ? -6 : 0, 0),
+        transform: Matrix4.identity()..setTranslationRaw(0, _hovered ? -6 : 0, 0),
         child: Card(
           clipBehavior: Clip.antiAlias,
-          elevation: _hovered ? 4 : 0,
+          elevation: _hovered ? 8 : 2,
+          shadowColor: theme.colorScheme.primary.withValues(alpha: 0.18),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -803,7 +816,7 @@ class _TestimonialsSectionState extends State<TestimonialsSection> {
               onPageChanged: (i) => setState(() => _index = i),
               itemBuilder: (context, index) => Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 8),
-                child: HoverLiftCard(
+                child: HoverLift(
                   child: _TestimonialCard(testimonial: items[index]),
                 ),
               ),
@@ -1080,14 +1093,16 @@ class LocationsSection extends StatelessWidget {
 
           return Padding(
             padding: const EdgeInsets.only(bottom: 32),
-            child: HoverLiftCard(
-              child: Flex(
-                direction: isWide ? Axis.horizontal : Axis.vertical,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    flex: 3,
+            child: Flex(
+              direction: isWide ? Axis.horizontal : Axis.vertical,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  flex: 3,
+                  child: HoverLift(
                     child: Card(
+                      elevation: 2,
+                      shadowColor: theme.colorScheme.primary.withValues(alpha: 0.15),
                       child: Padding(
                         padding: const EdgeInsets.all(28),
                         child: Column(
@@ -1162,7 +1177,8 @@ class LocationsSection extends StatelessWidget {
                       ),
                     ),
                   ),
-                  if (isWide) const SizedBox(width: 28),
+                ),
+                if (isWide) const SizedBox(width: 28),
                   if (embedUrl != null)
                     Expanded(
                       flex: 4,
@@ -1208,8 +1224,7 @@ class LocationsSection extends StatelessWidget {
                     ),
                 ],
               ),
-            ),
-          );
+            );
         }).toList(),
       ),
     );

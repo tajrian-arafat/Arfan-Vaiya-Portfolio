@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:portfolio/features/public/providers/page_provider.dart';
-import 'package:portfolio/features/public/widgets/interactive_effects.dart';
 import 'package:portfolio/features/public/widgets/section_navigator.dart';
 import 'package:portfolio/features/public/widgets/site_navigation.dart';
 import 'package:portfolio/features/public/widgets/section_widgets.dart';
@@ -116,15 +115,13 @@ class _PublicHomePageState extends ConsumerState<PublicHomePage> {
       ),
       data: (page) => SectionNavigator(
         scrollTo: _scrollToSection,
-        child: InteractiveSiteShell(
-          child: _PublicPageContent(
-            page: page,
-            scrollController: _scrollController,
-            keyFor: _keyFor,
-            onNavigate: _scrollToSection,
-            showScrollTop: _showScrollTop,
-            onScrollToTop: _scrollToTop,
-          ),
+        child: _PublicPageContent(
+          page: page,
+          scrollController: _scrollController,
+          keyFor: _keyFor,
+          onNavigate: _scrollToSection,
+          showScrollTop: _showScrollTop,
+          onScrollToTop: _scrollToTop,
         ),
       ),
     );

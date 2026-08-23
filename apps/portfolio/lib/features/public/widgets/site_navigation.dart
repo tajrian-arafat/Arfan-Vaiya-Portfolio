@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:portfolio/core/config/app_config.dart';
+import 'package:portfolio/features/public/widgets/interactive_effects.dart';
 import 'package:portfolio/features/public/widgets/section_navigator.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -70,15 +71,9 @@ class SiteNavigation extends StatelessWidget {
       actions: [
         if (!isMobile) ...[
           ...navigation.map((item) {
-            return MouseRegion(
-              cursor: SystemMouseCursors.click,
-              child: TextButton(
-                onPressed: () => _navigate(item['target'] as String? ?? ''),
-                child: Text(
-                  item['label'] as String? ?? '',
-                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w500),
-                ),
-              ),
+            return NavLinkButton(
+              label: item['label'] as String? ?? '',
+              onTap: () => _navigate(item['target'] as String? ?? ''),
             );
           }),
         ],
