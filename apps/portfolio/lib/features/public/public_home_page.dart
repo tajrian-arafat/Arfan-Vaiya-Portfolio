@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:portfolio/features/public/providers/page_provider.dart';
+import 'package:portfolio/features/public/widgets/section_navigator.dart';
 import 'package:portfolio/features/public/widgets/site_navigation.dart';
 import 'package:portfolio/features/public/widgets/section_widgets.dart';
 
@@ -19,13 +20,24 @@ class _PublicHomePageState extends ConsumerState<PublicHomePage> {
       _sectionKeys.putIfAbsent(sectionKey, GlobalKey.new);
 
   void _scrollToSection(String target) {
-    final key = _sectionKeys[target];
-    if (key?.currentContext != null) {
+    final normalized = normalizeSectionTarget(target);
+    final key = _sectionKeys[normalized];
+    final context = key?.currentContext;
+    if (context != null) {
       Scrollable.ensureVisible(
-        key!.currentContext!,
-        duration: const Duration(milliseconds: 600),
+        context,
+        duration: const Duration(milliseconds: 650),
         curve: Curves.easeInOutCubic,
-        alignment: 0.08,
+        alignment: 0.06,
+      );
+      return;
+    }
+    // Fallback: scroll toward bottom for contact if key missing
+    if (normalized == 'contact_form' && _scrollController.hasClients) {
+      _scrollController.animateTo(
+        _scrollController.position.maxScrollExtent,
+        duration: const Duration(milliseconds: 650),
+        curve: Curves.easeInOutCubic,
       );
     }
   }
@@ -41,9 +53,7 @@ class _PublicHomePageState extends ConsumerState<PublicHomePage> {
     final pageAsync = ref.watch(activePublicPageProvider);
 
     return pageAsync.when(
-      loading: () => const Scaffold(
-        body: Center(child: CircularProgressIndicator()),
-      ),
+      loading: () => const Scaffold(body: Center(child: CircularProgressIndicator())),
       error: (error, _) => Scaffold(
         body: Center(
           child: Padding(
@@ -55,7 +65,7 @@ class _PublicHomePageState extends ConsumerState<PublicHomePage> {
                 const SizedBox(height: 16),
                 Text('Unable to load portfolio', style: Theme.of(context).textTheme.titleLarge),
                 const SizedBox(height: 8),
-                Text(error.toString(), textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodySmall),
+                Text(error.toString(), textAlign: TextAlign.center),
                 const SizedBox(height: 24),
                 ElevatedButton(
                   onPressed: () => ref.invalidate(activePublicPageProvider),
@@ -66,11 +76,14 @@ class _PublicHomePageState extends ConsumerState<PublicHomePage> {
           ),
         ),
       ),
-      data: (page) => _PublicPageContent(
-        page: page,
-        scrollController: _scrollController,
-        keyFor: _keyFor,
-        onNavigate: _scrollToSection,
+      data: (page) => SectionNavigator(
+        scrollTo: _scrollToSection,
+        child: _PublicPageContent(
+          page: page,
+          scrollController: _scrollController,
+          keyFor: _keyFor,
+          onNavigate: _scrollToSection,
+        ),
       ),
     );
   }

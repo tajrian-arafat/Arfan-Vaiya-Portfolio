@@ -53,8 +53,8 @@ def ensure_demo_media(db: Session) -> None:
         return
 
     assets = {
-        "profile": create_demo_asset(db, "profile.jpg", "Dr. Example Name — professional portrait"),
-        "hero": create_demo_asset(db, "hero.jpg", "Medical professional in clinical setting"),
+        "profile": create_demo_asset(db, "profile.jpg", "Dr. Arfanullah Raihan — ophthalmologist portrait"),
+        "hero": create_demo_asset(db, "hero.jpg", "Eye care clinic — ophthalmology"),
         "service1": create_demo_asset(db, "service1.jpg", "Professional consultation"),
         "service2": create_demo_asset(db, "service2.jpg", "Specialized assessment"),
         "service3": create_demo_asset(db, "service3.jpg", "Preventive care program"),

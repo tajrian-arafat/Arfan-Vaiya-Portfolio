@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:portfolio/core/config/app_config.dart';
+import 'package:portfolio/features/public/widgets/section_navigator.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class SiteNavigation extends StatelessWidget {
@@ -16,36 +17,29 @@ class SiteNavigation extends StatelessWidget {
   final Map<String, dynamic> contact;
   final void Function(String target) onNavigate;
 
+  void _navigate(String target) => onNavigate(normalizeSectionTarget(target));
+
   @override
   Widget build(BuildContext context) {
     final width = MediaQuery.sizeOf(context).width;
     final isMobile = width < 900;
+    final theme = Theme.of(context);
 
     return SliverAppBar(
       pinned: true,
       floating: false,
       elevation: 0,
-      scrolledUnderElevation: 1,
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor.withValues(alpha: 0.96),
+      scrolledUnderElevation: 2,
+      backgroundColor: theme.colorScheme.primary.withValues(alpha: 0.97),
+      foregroundColor: Colors.white,
       title: Row(
         children: [
-          if (site['logo']?['url'] != null)
-            Padding(
-              padding: const EdgeInsets.only(right: 12),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(8),
-                child: Image.network(
-                  _mediaUrl(site['logo']['url'] as String),
-                  width: 36,
-                  height: 36,
-                  fit: BoxFit.cover,
-                ),
-              ),
-            ),
+          Icon(Icons.visibility, color: theme.colorScheme.secondary, size: 26),
+          const SizedBox(width: 10),
           Expanded(
             child: Text(
               site['site_name'] as String? ?? 'Portfolio',
-              style: Theme.of(context).textTheme.titleLarge,
+              style: theme.textTheme.titleLarge?.copyWith(color: Colors.white, fontSize: 17),
               overflow: TextOverflow.ellipsis,
             ),
           ),
@@ -55,48 +49,49 @@ class SiteNavigation extends StatelessWidget {
         if (!isMobile) ...[
           ...navigation.map((item) {
             return TextButton(
-              onPressed: () => onNavigate(item['target'] as String? ?? ''),
-              child: Text(item['label'] as String? ?? ''),
+              onPressed: () => _navigate(item['target'] as String? ?? ''),
+              child: Text(
+                item['label'] as String? ?? '',
+                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w500),
+              ),
             );
           }),
-          if (contact['phone'] != null)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-              child: OutlinedButton.icon(
-                onPressed: () => _launch('tel:${contact['phone']}'),
-                icon: const Icon(Icons.phone, size: 18),
-                label: Text(contact['phone'] as String),
-              ),
-            ),
         ],
         Padding(
-          padding: const EdgeInsets.only(right: 8),
-          child: TextButton.icon(
-            onPressed: () => _launch(AppConfig.resolveAdminUiUrl()),
-            icon: const Icon(Icons.admin_panel_settings_outlined, size: 18),
-            label: Text(isMobile ? 'Admin' : 'Admin Login'),
+          padding: const EdgeInsets.symmetric(horizontal: 6),
+          child: ElevatedButton(
+            onPressed: () => _navigate('contact_form'),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: theme.colorScheme.secondary,
+              foregroundColor: Colors.white,
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+            ),
+            child: const Text('Appointment'),
           ),
+        ),
+        TextButton.icon(
+          onPressed: () => _launch(AppConfig.resolveAdminUiUrl()),
+          icon: const Icon(Icons.admin_panel_settings_outlined, size: 18, color: Colors.white70),
+          label: Text(isMobile ? 'Admin' : 'Admin Login', style: const TextStyle(color: Colors.white70)),
         ),
         if (isMobile)
           IconButton(
-            icon: const Icon(Icons.menu),
-            onPressed: () => _openMobileMenu(context),
+            icon: const Icon(Icons.menu, color: Colors.white),
+            onPressed: () => _openMobileMenu(context, theme),
           ),
         const SizedBox(width: 4),
       ],
     );
   }
 
-  String _mediaUrl(String url) => url.startsWith('http') ? url : '${AppConfig.apiBaseUrl}$url';
-
   Future<void> _launch(String url) async {
     final uri = Uri.parse(url);
     if (await canLaunchUrl(uri)) {
-      await launchUrl(uri, webOnlyWindowName: url.contains('/admin-ui/') ? '_blank' : null);
+      await launchUrl(uri, webOnlyWindowName: '_blank');
     }
   }
 
-  void _openMobileMenu(BuildContext context) {
+  void _openMobileMenu(BuildContext context, ThemeData theme) {
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
@@ -116,27 +111,17 @@ class SiteNavigation extends StatelessWidget {
                     title: Text(item['label'] as String? ?? ''),
                     onTap: () {
                       Navigator.pop(context);
-                      onNavigate(item['target'] as String? ?? '');
+                      _navigate(item['target'] as String? ?? '');
                     },
                   );
                 }),
-                if (contact['phone'] != null)
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Icons.phone),
-                    title: Text(contact['phone'] as String),
-                    onTap: () {
-                      Navigator.pop(context);
-                      _launch('tel:${contact['phone']}');
-                    },
-                  ),
                 const SizedBox(height: 8),
                 ElevatedButton(
                   onPressed: () {
                     Navigator.pop(context);
-                    onNavigate('contact_form');
+                    _navigate('contact_form');
                   },
-                  child: const Text('Book Consultation'),
+                  child: const Text('Appointment'),
                 ),
               ],
             ),

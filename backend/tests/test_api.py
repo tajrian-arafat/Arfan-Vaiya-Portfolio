@@ -40,7 +40,7 @@ def test_public_page(client):
     response = client.get("/api/public/page")
     assert response.status_code == 200
     data = response.json()["data"]
-    assert data["profile"]["display_name"] == "Dr. Example Name"
+    assert data["profile"]["display_name"] == "Dr. Arfanullah Raihan"
     assert len(data["sections"]) > 0
     assert data["demo_content_active"] is True
 

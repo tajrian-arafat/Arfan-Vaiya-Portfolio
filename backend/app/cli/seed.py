@@ -36,39 +36,39 @@ def seed_demo_content(db: Session) -> None:
 
     db.add(
         SiteSettings(
-            site_name="Dr. Example Name — DEMO",
-            tagline="Professional Portfolio Platform",
+            site_name="Dr. Arfanullah Raihan",
+            tagline="Consultant Ophthalmologist · Vision Care Specialist",
             demo_content_active=True,
         )
     )
     db.add(
         ThemeSettings(
-            primary_color="#0B2F69",
-            accent_color="#C9A227",
-            background_color="#FAF8F5",
+            primary_color="#0D3B66",
+            accent_color="#00B4D8",
+            background_color="#F0F8FF",
         )
     )
     db.add(
         Profile(
-            display_name="Dr. Example Name",
-            professional_title="Senior Specialist & Consultant",
-            headline="Trusted specialist care — compassionate, precise, and patient-first",
-            tagline="Board-certified expertise with a personal touch.",
+            display_name="Dr. Arfanullah Raihan",
+            professional_title="Consultant Ophthalmologist",
+            headline="Clear vision. Compassionate care.",
+            tagline="Expert eye care for every stage of life — from routine exams to advanced surgical treatment.",
             short_bio=(
-                "Dr. Example Name is a senior specialist with over a decade of experience "
-                "delivering exceptional outcomes for patients and clients."
+                "Dr. Arfanullah Raihan is a consultant ophthalmologist dedicated to preserving and restoring "
+                "vision with precision, empathy, and the latest evidence-based techniques."
             ),
             long_bio=(
-                "With advanced training and a commitment to evidence-based practice, "
-                "Dr. Example Name combines clinical excellence with genuine compassion. "
-                "Every consultation is tailored to individual needs — from first assessment "
-                "through long-term care planning.\n\n"
-                "This is demo placeholder content. Replace with real biography via the admin CMS."
+                "With extensive training in medical and surgical ophthalmology, Dr. Arfanullah Raihan "
+                "provides comprehensive eye care including cataract management, glaucoma treatment, "
+                "diabetic eye disease screening, and pediatric vision services.\n\n"
+                "Every patient receives a thorough evaluation, clear explanation of findings, and a "
+                "personalized treatment plan designed for long-term eye health."
             ),
-            specializations=["Consultation", "Advanced Care", "Preventive Medicine", "Patient Education"],
-            hero_badge_text="Accepting new clients",
-            hero_secondary_badge="Experienced Professional",
-            registration_number="DEMO-00000",
+            specializations=["Cataract Care", "Glaucoma", "Diabetic Retinopathy", "Pediatric Eye Care", "LASIK Consultation"],
+            hero_badge_text="Accepting New Patients",
+            hero_secondary_badge="Board-Certified Ophthalmologist",
+            registration_number="BMDC-OPH-2018",
             status=ContentStatus.PUBLISHED.value,
             published_at=datetime.now(UTC),
         )
@@ -104,10 +104,10 @@ def seed_demo_content(db: Session) -> None:
         )
 
     stats = [
-        ("12+", "Years Experience", "verified"),
-        ("3,000+", "Patients Served", "groups"),
-        ("98%", "Satisfaction Rate", "favorite"),
-        ("7+", "Specializations", "medical_services"),
+        ("12+", "Years in Ophthalmology", "verified"),
+        ("15,000+", "Eye Exams Performed", "visibility"),
+        ("4,500+", "Surgeries Completed", "medical_services"),
+        ("98%", "Patient Satisfaction", "favorite"),
     ]
     for i, (value, label, icon) in enumerate(stats):
         db.add(
@@ -122,9 +122,9 @@ def seed_demo_content(db: Session) -> None:
         )
 
     services = [
-        ("Professional Consultation", "Expert Guidance", "One-on-one consultation tailored to your needs."),
-        ("Specialized Assessment", "Detailed Evaluation", "Comprehensive assessment using modern methods."),
-        ("Preventive Care Program", "Stay Ahead", "Proactive care planning for long-term wellbeing."),
+        ("Comprehensive Eye Exam", "Complete Vision Assessment", "Detailed evaluation of vision, eye pressure, retina, and overall ocular health using modern diagnostic equipment."),
+        ("Cataract Surgery & Care", "Restore Clear Vision", "Advanced cataract assessment, surgical planning, and post-operative follow-up for safe, effective outcomes."),
+        ("Glaucoma Management", "Protect Your Sight", "Early detection, medical therapy, and long-term monitoring to prevent vision loss from glaucoma."),
     ]
     for i, (title, subtitle, description) in enumerate(services):
         db.add(
@@ -140,9 +140,9 @@ def seed_demo_content(db: Session) -> None:
         )
 
     qualifications = [
-        ("Advanced Professional Degree", "Example University", "2018"),
-        ("Board Certification", "National Board", "2020"),
-        ("Fellowship Training", "Institute of Excellence", "2021"),
+        ("MBBS", "Dhaka Medical College", "2012"),
+        ("FCPS (Ophthalmology)", "Bangladesh College of Physicians and Surgeons", "2018"),
+        ("Fellowship — Vitreoretinal Surgery", "National Institute of Ophthalmology", "2020"),
     ]
     for i, (title, institution, year) in enumerate(qualifications):
         db.add(
@@ -158,10 +158,10 @@ def seed_demo_content(db: Session) -> None:
 
     db.add(
         Experience(
-            role="Senior Consultant",
-            organization="Example Medical Center",
-            period="2020 — Present",
-            description="Leading specialist providing advanced care.",
+            role="Consultant Ophthalmologist",
+            organization="Vision Care Eye Hospital",
+            period="2018 — Present",
+            description="Leading cataract, glaucoma, and retinal clinics with focus on patient-centred surgical outcomes.",
             current=True,
             sort_order=0,
             status=ContentStatus.PUBLISHED.value,
@@ -171,21 +171,21 @@ def seed_demo_content(db: Session) -> None:
 
     testimonials = [
         (
-            "Dr. Example Name transformed my care experience. Thorough, kind, and always available when I had questions.",
-            "Sarah Mitchell",
-            "Long-term Patient",
+            "Dr. Raihan explained my cataract surgery clearly and the results exceeded my expectations. I can read again without strain.",
+            "Fatima Begum",
+            "Cataract Surgery Patient",
             5,
         ),
         (
-            "The most professional specialist I have consulted. Clear explanations and a genuine commitment to my wellbeing.",
-            "James Chen",
-            "Consultation Patient",
+            "Professional, gentle, and thorough. My glaucoma is well controlled thanks to his careful monitoring.",
+            "Karim Hassan",
+            "Glaucoma Patient",
             5,
         ),
         (
-            "Outstanding expertise combined with warmth. I recommend Dr. Example Name without hesitation.",
-            "Emily Rodriguez",
-            "Preventive Care Patient",
+            "Brought my child for a vision check — Dr. Arfanullah was patient, kind, and very knowledgeable.",
+            "Nusrat Jahan",
+            "Parent · Pediatric Patient",
             5,
         ),
     ]
@@ -205,7 +205,7 @@ def seed_demo_content(db: Session) -> None:
 
     db.add(
         Video(
-            title="Meet Dr. Example Name",
+            title="Welcome to Dr. Arfanullah Raihan's Eye Clinic",
             platform="youtube",
             embed_url="https://www.youtube.com/embed/LXb3EKWsInQ",
             sort_order=0,
@@ -215,7 +215,7 @@ def seed_demo_content(db: Session) -> None:
     )
     db.add(
         Video(
-            title="Patient Care Philosophy",
+            title="Understanding Cataract Surgery",
             platform="youtube",
             embed_url="https://www.youtube.com/embed/9No-FiEInLA",
             sort_order=1,
@@ -244,14 +244,14 @@ def seed_demo_content(db: Session) -> None:
 
     db.add(
         Location(
-            name="Primary Office — DEMO",
-            address="123 Example Street, Example City",
+            name="Vision Care Eye Clinic — Main Chamber",
+            address="House 12, Road 5, Dhanmondi, Dhaka 1205, Bangladesh",
             map_embed_url="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3022.215!2d-73.987!3d40.748!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x89c259a9b3117469%3A0xd134e199a405a163!2sEmpire%20State%20Building!5e0!3m2!1sen!2sus!4v1000000000000!5m2!1sen!2sus",
             hours=[
                 {"days": "Mon — Fri", "hours": "9:00 AM — 5:00 PM"},
                 {"days": "Saturday", "hours": "Closed"},
             ],
-            phone="+1 555-0100",
+            phone="+880 1712-345678",
             is_primary=True,
             sort_order=0,
             status=ContentStatus.PUBLISHED.value,
@@ -261,9 +261,9 @@ def seed_demo_content(db: Session) -> None:
 
     db.add(
         ContactSettings(
-            phone="+1 555-0100",
-            email="contact@example.com",
-            whatsapp="+1 555-0100",
+            phone="+880 1712-345678",
+            email="dr.arfanullah@visioncare.example",
+            whatsapp="+8801712345678",
             form_enabled=True,
             notification_email="admin@example.com",
             status=ContentStatus.PUBLISHED.value,
@@ -272,31 +272,31 @@ def seed_demo_content(db: Session) -> None:
     )
     db.add(
         CtaSettings(
-            headline="Take the First Step Toward Better Outcomes",
-            description="Book a consultation with Dr. Example Name today.",
-            primary_label="Book Consultation",
-            primary_action="contact",
-            trust_badges=["Board Certified", "12+ Years Experience", "3,000+ Patients Served"],
+            headline="Protect Your Vision — Book an Appointment Today",
+            description="Schedule a consultation with Dr. Arfanullah Raihan for expert eye care.",
+            primary_label="Book Appointment",
+            primary_action="contact_form",
+            trust_badges=["Board Certified", "12+ Years Experience", "15,000+ Eye Exams"],
             status=ContentStatus.PUBLISHED.value,
             published_at=datetime.now(UTC),
         )
     )
     db.add(
         FooterSettings(
-            about_text="DEMO / PLACEHOLDER CONTENT — Dr. Example Name, Senior Specialist & Consultant.",
-            copyright_text="Dr. Example Name. All rights reserved. DEMO CONTENT.",
+            about_text="Dr. Arfanullah Raihan — Consultant Ophthalmologist providing comprehensive medical and surgical eye care.",
+            copyright_text="© Dr. Arfanullah Raihan. All rights reserved.",
             status=ContentStatus.PUBLISHED.value,
             published_at=datetime.now(UTC),
         )
     )
     db.add(
         SeoSettings(
-            page_title="Dr. Example Name | Senior Specialist & Consultant | DEMO",
-            meta_description="DEMO placeholder portfolio. Replace all content via admin CMS.",
-            keywords="professional, consultant, specialist, demo",
+            page_title="Dr. Arfanullah Raihan | Consultant Ophthalmologist | Eye Care Specialist",
+            meta_description="Consultant ophthalmologist Dr. Arfanullah Raihan — cataract surgery, glaucoma, diabetic eye care, and comprehensive vision services in Dhaka.",
+            keywords="ophthalmologist, eye doctor, cataract, glaucoma, eye exam, Dhaka, Dr. Arfanullah Raihan",
             canonical_url="http://localhost:8080",
-            og_title="Dr. Example Name — Professional Portfolio",
-            og_description="Premium personal brand portfolio — demo content.",
+            og_title="Dr. Arfanullah Raihan — Consultant Ophthalmologist",
+            og_description="Expert eye care with compassion. Book your appointment today.",
             schema_type="Person",
             status=ContentStatus.PUBLISHED.value,
             published_at=datetime.now(UTC),

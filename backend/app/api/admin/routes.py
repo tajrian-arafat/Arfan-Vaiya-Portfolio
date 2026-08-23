@@ -13,8 +13,10 @@ from app.models import (
     CtaSettings,
     Experience,
     FooterSettings,
+    GalleryItem,
     Location,
     NavigationItem,
+    Organization,
     Profile,
     Qualification,
     Section,
@@ -38,10 +40,14 @@ from app.schemas.content import (
     ExperienceCreate,
     ExperienceUpdate,
     FooterSettingsUpdate,
+    GalleryItemCreate,
+    GalleryItemUpdate,
     LocationCreate,
     LocationUpdate,
     NavigationItemCreate,
     NavigationItemUpdate,
+    OrganizationCreate,
+    OrganizationUpdate,
     ProfileUpdate,
     QualificationCreate,
     QualificationUpdate,
@@ -221,6 +227,8 @@ for args in [
     (SocialLink, SocialLinkCreate, SocialLinkUpdate, "social-links"),
     (Location, LocationCreate, LocationUpdate, "locations"),
     (NavigationItem, NavigationItemCreate, NavigationItemUpdate, "navigation"),
+    (GalleryItem, GalleryItemCreate, GalleryItemUpdate, "gallery"),
+    (Organization, OrganizationCreate, OrganizationUpdate, "organizations"),
 ]:
     _crud_routes(*args)
 
@@ -268,6 +276,23 @@ async def upload_media(
 ) -> ApiResponse[dict]:
     asset = await save_upload(db, file, alt_text, user.id)
     return ApiResponse(data={**row_to_dict(asset), "url": media_dict(db, asset.id)})
+
+
+@router.delete("/media/{item_id}", response_model=ApiResponse[dict])
+def delete_media(item_id: int, user: AdminUser = Depends(get_current_user), db: Session = Depends(get_db)) -> ApiResponse[dict]:
+    row = db.get(MediaAsset, item_id)
+    if row is None:
+        raise HTTPException(status_code=404, detail="Not found")
+    from pathlib import Path
+    from app.core.config import get_settings
+
+    path = Path(get_settings().media_root) / row.filename
+    if path.exists():
+        path.unlink()
+    db.delete(row)
+    db.commit()
+    log_action(db, user.id, "delete_media", "media", item_id)
+    return ApiResponse(data={"deleted": True, "id": item_id})
 
 
 @router.get("/media", response_model=ApiResponse[list])

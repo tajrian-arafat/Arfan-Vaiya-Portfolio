@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:portfolio/core/api/api_client.dart';
 import 'package:portfolio/features/public/providers/page_provider.dart';
@@ -42,6 +43,78 @@ final authStateProvider = Provider<AuthState>((ref) {
 
 enum AuthState { authenticated, unauthenticated }
 
+enum AdminSection {
+  dashboard,
+  profile,
+  media,
+  sections,
+  statistics,
+  services,
+  qualifications,
+  experience,
+  testimonials,
+  videos,
+  gallery,
+  organizations,
+  locations,
+  navigation,
+  contact,
+  theme,
+  cta,
+  footer,
+  seo,
+  inquiries,
+  social,
+}
+
+String adminSectionLabel(AdminSection section) => switch (section) {
+      AdminSection.dashboard => 'Dashboard',
+      AdminSection.profile => 'Profile & Hero',
+      AdminSection.media => 'Media Library',
+      AdminSection.sections => 'Sections',
+      AdminSection.statistics => 'Statistics',
+      AdminSection.services => 'Services',
+      AdminSection.qualifications => 'Qualifications',
+      AdminSection.experience => 'Experience',
+      AdminSection.testimonials => 'Testimonials',
+      AdminSection.videos => 'Videos',
+      AdminSection.gallery => 'Gallery',
+      AdminSection.organizations => 'Organizations',
+      AdminSection.locations => 'Locations',
+      AdminSection.navigation => 'Navigation',
+      AdminSection.contact => 'Contact',
+      AdminSection.theme => 'Theme',
+      AdminSection.cta => 'CTA Banner',
+      AdminSection.footer => 'Footer',
+      AdminSection.seo => 'SEO',
+      AdminSection.inquiries => 'Inquiries',
+      AdminSection.social => 'Social Links',
+    };
+
+IconData adminSectionIcon(AdminSection section) => switch (section) {
+      AdminSection.dashboard => Icons.dashboard,
+      AdminSection.profile => Icons.person,
+      AdminSection.media => Icons.photo_library,
+      AdminSection.sections => Icons.view_module,
+      AdminSection.statistics => Icons.insights,
+      AdminSection.services => Icons.medical_services,
+      AdminSection.qualifications => Icons.school,
+      AdminSection.experience => Icons.work_history,
+      AdminSection.testimonials => Icons.format_quote,
+      AdminSection.videos => Icons.play_circle,
+      AdminSection.gallery => Icons.collections,
+      AdminSection.organizations => Icons.business,
+      AdminSection.locations => Icons.location_on,
+      AdminSection.navigation => Icons.menu,
+      AdminSection.contact => Icons.contact_mail,
+      AdminSection.theme => Icons.palette,
+      AdminSection.cta => Icons.campaign,
+      AdminSection.footer => Icons.vertical_align_bottom,
+      AdminSection.seo => Icons.search,
+      AdminSection.inquiries => Icons.inbox,
+      AdminSection.social => Icons.share,
+    };
+
 final loginProvider = AsyncNotifierProvider<LoginNotifier, void>(LoginNotifier.new);
 
 class LoginNotifier extends AsyncNotifier<void> {
@@ -56,18 +129,20 @@ class LoginNotifier extends AsyncNotifier<void> {
       final token = result['access_token'] as String?;
       if (token == null) throw Exception('No access token returned');
       await ref.read(authTokenProvider.notifier).setToken(token);
-      ref.invalidate(dashboardProvider);
-      ref.invalidate(adminPageProvider);
-      ref.invalidate(servicesListProvider);
+      _invalidateAll(ref);
     });
   }
 
   Future<void> logout() async {
     await ref.read(authTokenProvider.notifier).clear();
-    ref.invalidate(dashboardProvider);
-    ref.invalidate(adminPageProvider);
-    ref.invalidate(servicesListProvider);
+    _invalidateAll(ref);
   }
+}
+
+void _invalidateAll(Ref ref) {
+  ref.invalidate(dashboardProvider);
+  ref.invalidate(adminPageProvider);
+  ref.invalidate(servicesListProvider);
 }
 
 final dashboardProvider = FutureProvider<Map<String, dynamic>>((ref) async {
@@ -87,8 +162,6 @@ final servicesListProvider = FutureProvider<List<dynamic>>((ref) async {
 
 final adminSectionProvider = StateProvider<AdminSection>((ref) => AdminSection.dashboard);
 
-enum AdminSection { dashboard, profile, services, seo }
-
 final publishProvider = AsyncNotifierProvider<PublishNotifier, int?>(PublishNotifier.new);
 
 class PublishNotifier extends AsyncNotifier<int?> {
@@ -101,9 +174,7 @@ class PublishNotifier extends AsyncNotifier<int?> {
     state = await AsyncValue.guard(() async {
       final client = ref.read(adminApiClientProvider);
       count = await client.publishAll();
-      ref.invalidate(dashboardProvider);
-      ref.invalidate(adminPageProvider);
-      ref.invalidate(servicesListProvider);
+      _invalidateAll(ref);
       return count;
     });
     return count;
@@ -139,8 +210,7 @@ class ProfileSaveNotifier extends AsyncNotifier<void> {
     state = await AsyncValue.guard(() async {
       final client = ref.read(adminApiClientProvider);
       await client.updateProfile(payload);
-      ref.invalidate(adminPageProvider);
-      ref.invalidate(dashboardProvider);
+      _invalidateAll(ref);
     });
   }
 }
@@ -172,8 +242,7 @@ class ServiceCreateNotifier extends AsyncNotifier<void> {
     state = await AsyncValue.guard(() async {
       final client = ref.read(adminApiClientProvider);
       await client.createService(payload);
-      ref.invalidate(servicesListProvider);
-      ref.invalidate(dashboardProvider);
+      _invalidateAll(ref);
     });
   }
 }

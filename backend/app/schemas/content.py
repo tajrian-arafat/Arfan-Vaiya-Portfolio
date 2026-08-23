@@ -261,6 +261,38 @@ class SiteSettingsUpdate(BaseModel):
     demo_content_active: bool | None = None
 
 
+class GalleryItemCreate(BaseModel):
+    caption: str | None = None
+    image_id: int
+    sort_order: int = 0
+    status: str = "draft"
+
+
+class GalleryItemUpdate(BaseModel):
+    caption: str | None = None
+    image_id: int | None = None
+    sort_order: int | None = None
+    status: str | None = None
+
+
+class OrganizationCreate(BaseModel):
+    name: str
+    role: str | None = None
+    url: str | None = None
+    logo_id: int | None = None
+    sort_order: int = 0
+    status: str = "draft"
+
+
+class OrganizationUpdate(BaseModel):
+    name: str | None = None
+    role: str | None = None
+    url: str | None = None
+    logo_id: int | None = None
+    sort_order: int | None = None
+    status: str | None = None
+
+
 class ReorderItem(BaseModel):
     id: int
     sort_order: int

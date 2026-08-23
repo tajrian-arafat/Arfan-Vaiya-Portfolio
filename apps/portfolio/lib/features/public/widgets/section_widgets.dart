@@ -5,6 +5,7 @@ import 'package:portfolio/core/theme/app_decorations.dart';
 import 'package:portfolio/core/web/iframe_embed.dart';
 import 'package:portfolio/core/widgets/branded_image.dart';
 import 'package:portfolio/features/public/providers/page_provider.dart';
+import 'package:portfolio/features/public/widgets/section_navigator.dart';
 import 'package:portfolio/features/public/widgets/site_navigation.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -72,6 +73,15 @@ class HeroSection extends StatelessWidget {
   final Map<String, dynamic> page;
   final NavigateCallback? onNavigate;
 
+  void _go(BuildContext context, String target) {
+    final normalized = normalizeSectionTarget(target);
+    if (onNavigate != null) {
+      onNavigate!(normalized);
+    } else {
+      SectionNavigator.go(context, normalized);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final profile = page['profile'] as Map<String, dynamic>? ?? {};
@@ -81,47 +91,103 @@ class HeroSection extends StatelessWidget {
     final heroImage = profile['hero_image'] as Map<String, dynamic>?;
     final photo = profile['profile_photo'] as Map<String, dynamic>?;
     final imageUrl = heroImage?['url'] as String? ?? photo?['url'] as String?;
+    final displayName = profile['display_name'] as String? ?? 'Dr. Arfanullah Raihan';
 
     return Container(
       key: const Key('section-hero'),
       width: double.infinity,
-      decoration: AppDecorations.heroGradient(theme.colorScheme.primary, theme.scaffoldBackgroundColor),
-      padding: EdgeInsets.fromLTRB(
-        sectionHorizontalPadding(context),
-        isWide ? 48 : 32,
-        sectionHorizontalPadding(context),
-        AppDecorations.sectionPaddingY,
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            theme.colorScheme.primary,
+            theme.colorScheme.primary.withValues(alpha: 0.92),
+            const Color(0xFF051525),
+          ],
+        ),
       ),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: AppDecorations.maxContentWidth),
-          child: Flex(
-            direction: isWide ? Axis.horizontal : Axis.vertical,
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Expanded(
-                flex: isWide ? 6 : 0,
+      child: Stack(
+        children: [
+          if (imageUrl != null)
+            Positioned.fill(
+              child: Opacity(
+                opacity: 0.18,
+                child: BrandedImage(url: imageUrl, fit: BoxFit.cover, borderRadius: 0),
+              ),
+            ),
+          Positioned(
+            top: -80,
+            right: -80,
+            child: Container(
+              width: 260,
+              height: 260,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: theme.colorScheme.secondary.withValues(alpha: 0.12),
+              ),
+            ),
+          ),
+          Padding(
+            padding: EdgeInsets.fromLTRB(
+              sectionHorizontalPadding(context),
+              isWide ? 72 : 48,
+              sectionHorizontalPadding(context),
+              isWide ? 88 : 64,
+            ),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 920),
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    if (imageUrl != null)
+                      Container(
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border: Border.all(color: theme.colorScheme.secondary, width: 4),
+                          boxShadow: [
+                            BoxShadow(
+                              color: theme.colorScheme.secondary.withValues(alpha: 0.35),
+                              blurRadius: 32,
+                              spreadRadius: 4,
+                            ),
+                          ],
+                        ),
+                        child: ClipOval(
+                          child: SizedBox(
+                            width: isWide ? 160 : 120,
+                            height: isWide ? 160 : 120,
+                            child: BrandedImage(url: imageUrl, fit: BoxFit.cover, borderRadius: 100),
+                          ),
+                        ),
+                      ),
+                    SizedBox(height: isWide ? 32 : 24),
                     Wrap(
                       spacing: 10,
                       runSpacing: 10,
+                      alignment: WrapAlignment.center,
                       children: [
                         if (profile['hero_badge_text'] != null)
-                          _Badge(text: profile['hero_badge_text'] as String, icon: Icons.verified),
+                          _Badge(text: profile['hero_badge_text'] as String, icon: Icons.verified, light: true),
                         if (profile['hero_secondary_badge'] != null)
-                          _Badge(text: profile['hero_secondary_badge'] as String, outlined: true),
+                          _Badge(text: profile['hero_secondary_badge'] as String, outlined: true, light: true),
                       ],
                     ),
-                    const SizedBox(height: 28),
+                    const SizedBox(height: 24),
                     Text(
-                      profile['headline'] as String? ?? profile['display_name'] as String? ?? '',
-                      style: theme.textTheme.displaySmall?.copyWith(height: 1.15, letterSpacing: -0.5),
+                      displayName,
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.displayMedium?.copyWith(
+                        color: Colors.white,
+                        height: 1.1,
+                        letterSpacing: -0.5,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                     const SizedBox(height: 12),
                     Text(
                       profile['professional_title'] as String? ?? '',
+                      textAlign: TextAlign.center,
                       style: theme.textTheme.titleLarge?.copyWith(
                         color: theme.colorScheme.secondary,
                         fontWeight: FontWeight.w500,
@@ -131,126 +197,101 @@ class HeroSection extends StatelessWidget {
                       const SizedBox(height: 16),
                       Text(
                         profile['tagline'] as String,
+                        textAlign: TextAlign.center,
                         style: theme.textTheme.bodyLarge?.copyWith(
-                          color: theme.colorScheme.onSurface.withValues(alpha: 0.75),
+                          color: Colors.white.withValues(alpha: 0.88),
                           height: 1.7,
                         ),
                       ),
                     ],
                     if (stats.isNotEmpty) ...[
-                      const SizedBox(height: 32),
+                      const SizedBox(height: 36),
                       Wrap(
                         spacing: 16,
                         runSpacing: 16,
-                        children: stats.take(4).map((s) => _HeroStat(stat: s)).toList(),
+                        alignment: WrapAlignment.center,
+                        children: stats.take(4).map((s) => _HeroStat(stat: s, light: true)).toList(),
                       ),
                     ],
-                    const SizedBox(height: 36),
+                    const SizedBox(height: 40),
                     Wrap(
-                      spacing: 14,
-                      runSpacing: 14,
+                      spacing: 16,
+                      runSpacing: 16,
+                      alignment: WrapAlignment.center,
                       children: [
                         ElevatedButton.icon(
-                          onPressed: () => onNavigate?.call('contact_form'),
+                          onPressed: () => _go(context, 'contact_form'),
                           icon: const Icon(Icons.calendar_month, size: 20),
-                          label: const Text('Book Consultation'),
+                          label: const Text('Appointment'),
                           style: ElevatedButton.styleFrom(
                             backgroundColor: theme.colorScheme.secondary,
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 18),
+                            elevation: 6,
+                          ),
+                        ),
+                        OutlinedButton.icon(
+                          onPressed: () => _go(context, 'services'),
+                          icon: const Icon(Icons.visibility_outlined, size: 20),
+                          label: const Text('Our Services'),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: Colors.white,
+                            side: const BorderSide(color: Colors.white70, width: 1.5),
                             padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 18),
                           ),
                         ),
                         if (profile['cv'] != null)
-                          OutlinedButton.icon(
+                          TextButton.icon(
                             onPressed: () => _launchUrl(_fullMediaUrl((profile['cv'] as Map)['url'] as String?)),
-                            icon: const Icon(Icons.download, size: 20),
-                            label: const Text('Download CV'),
+                            icon: const Icon(Icons.download, size: 18, color: Colors.white70),
+                            label: const Text('Download CV', style: TextStyle(color: Colors.white70)),
                           ),
                       ],
                     ),
                   ],
                 ),
               ),
-              if (isWide) const SizedBox(width: 56),
-              if (imageUrl != null)
-                Expanded(
-                  flex: isWide ? 5 : 0,
-                  child: Padding(
-                    padding: EdgeInsets.only(top: isWide ? 0 : 40),
-                    child: Stack(
-                      clipBehavior: Clip.none,
-                      children: [
-                        Container(
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(24),
-                            boxShadow: [AppDecorations.cardShadow(theme.colorScheme.primary)],
-                          ),
-                          child: BrandedImage(
-                            url: imageUrl,
-                            alt: profile['display_name'] as String?,
-                            aspectRatio: 4 / 5,
-                            borderRadius: 24,
-                          ),
-                        ),
-                        Positioned(
-                          bottom: -16,
-                          left: -16,
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-                            decoration: BoxDecoration(
-                              color: theme.colorScheme.primary,
-                              borderRadius: BorderRadius.circular(12),
-                              boxShadow: [AppDecorations.cardShadow(theme.colorScheme.primary)],
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(Icons.star, color: theme.colorScheme.secondary, size: 20),
-                                const SizedBox(width: 8),
-                                Text(
-                                  'Trusted Specialist',
-                                  style: theme.textTheme.labelLarge?.copyWith(color: Colors.white),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-            ],
+            ),
           ),
-        ),
+        ],
       ),
     );
   }
 }
 
 class _HeroStat extends StatelessWidget {
-  const _HeroStat({required this.stat});
+  const _HeroStat({required this.stat, this.light = false});
 
   final Map<String, dynamic> stat;
+  final bool light;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+      padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 16),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: theme.colorScheme.primary.withValues(alpha: 0.08)),
-        boxShadow: [AppDecorations.cardShadow(theme.colorScheme.primary)],
+        color: light ? Colors.white.withValues(alpha: 0.12) : Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: light ? Colors.white24 : theme.colorScheme.primary.withValues(alpha: 0.08)),
       ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             stat['value'] as String? ?? '',
-            style: theme.textTheme.headlineSmall?.copyWith(color: theme.colorScheme.secondary),
+            style: theme.textTheme.headlineSmall?.copyWith(
+              color: light ? theme.colorScheme.secondary : theme.colorScheme.secondary,
+              fontWeight: FontWeight.w700,
+            ),
           ),
           const SizedBox(height: 4),
-          Text(stat['label'] as String? ?? '', style: theme.textTheme.bodySmall),
+          Text(
+            stat['label'] as String? ?? '',
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: light ? Colors.white.withValues(alpha: 0.85) : theme.colorScheme.onSurface.withValues(alpha: 0.7),
+            ),
+          ),
         ],
       ),
     );
@@ -417,8 +458,9 @@ class StatisticsSection extends StatelessWidget {
         'verified' => Icons.verified,
         'groups' => Icons.groups,
         'favorite' => Icons.favorite,
+        'visibility' => Icons.visibility,
         'medical_services' => Icons.medical_services,
-        _ => Icons.insights,
+        _ => Icons.remove_red_eye_outlined,
       };
 }
 
@@ -1195,7 +1237,7 @@ class CtaBannerSection extends StatelessWidget {
               ],
               const SizedBox(height: 32),
               ElevatedButton(
-                onPressed: () => onNavigate?.call(cta['primary_action'] as String? ?? 'contact_form'),
+                onPressed: () => onNavigate?.call(normalizeSectionTarget(cta['primary_action'] as String? ?? 'contact_form')),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: theme.colorScheme.secondary,
                   foregroundColor: Colors.white,
@@ -1565,33 +1607,37 @@ class SiteFooter extends StatelessWidget {
 }
 
 class _Badge extends StatelessWidget {
-  const _Badge({required this.text, this.outlined = false, this.icon});
+  const _Badge({required this.text, this.outlined = false, this.icon, this.light = false});
 
   final String text;
   final bool outlined;
   final IconData? icon;
+  final bool light;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final accent = light ? theme.colorScheme.secondary : theme.colorScheme.secondary;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
       decoration: BoxDecoration(
-        color: outlined ? Colors.transparent : theme.colorScheme.secondary.withValues(alpha: 0.15),
-        border: outlined ? Border.all(color: theme.colorScheme.secondary) : null,
+        color: outlined
+            ? Colors.transparent
+            : (light ? Colors.white.withValues(alpha: 0.15) : accent.withValues(alpha: 0.15)),
+        border: outlined ? Border.all(color: light ? Colors.white70 : accent) : null,
         borderRadius: BorderRadius.circular(24),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           if (icon != null) ...[
-            Icon(icon, size: 14, color: theme.colorScheme.secondary),
+            Icon(icon, size: 14, color: light ? accent : accent),
             const SizedBox(width: 6),
           ],
           Text(
             text,
             style: theme.textTheme.labelLarge?.copyWith(
-              color: outlined ? theme.colorScheme.secondary : theme.colorScheme.primary,
+              color: light ? Colors.white : (outlined ? accent : theme.colorScheme.primary),
               fontSize: 12,
             ),
           ),
