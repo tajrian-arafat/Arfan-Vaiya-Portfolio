@@ -236,7 +236,7 @@ for args in [
 @router.get("/sections", response_model=ApiResponse[list])
 def list_sections(user: AdminUser = Depends(get_current_user), db: Session = Depends(get_db)) -> ApiResponse[list]:
     rows = db.query(Section).order_by(Section.sort_order.asc()).all()
-    return ApiResponse(data=[r.__dict__ for r in rows])
+    return ApiResponse(data=[row_to_dict(r) for r in rows])
 
 
 @router.put("/sections/{item_id}", response_model=ApiResponse[dict])
@@ -264,7 +264,7 @@ def reorder_sections(payload: ReorderRequest, user: AdminUser = Depends(get_curr
 @router.get("/inquiries", response_model=ApiResponse[list])
 def list_inquiries(user: AdminUser = Depends(get_current_user), db: Session = Depends(get_db)) -> ApiResponse[list]:
     rows = db.query(ContactInquiry).order_by(ContactInquiry.created_at.desc()).all()
-    return ApiResponse(data=[r.__dict__ for r in rows])
+    return ApiResponse(data=[row_to_dict(r) for r in rows])
 
 
 @router.post("/media/upload", response_model=ApiResponse[dict])

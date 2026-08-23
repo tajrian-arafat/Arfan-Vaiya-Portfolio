@@ -43,6 +43,9 @@ def test_public_page(client):
     assert data["profile"]["display_name"] == "Dr. Arfanullah Raihan"
     assert len(data["sections"]) > 0
     assert data["demo_content_active"] is True
+    assert len(data["locations"]) >= 2
+    assert data["locations"][0]["consultation_days"]
+    assert data["contact"]["review_url"]
 
 
 def test_admin_login_and_update_flow(client):
@@ -66,6 +69,19 @@ def test_admin_login_and_update_flow(client):
 
     public = client.get("/api/public/page")
     assert public.json()["data"]["profile"]["headline"] == "Updated Headline"
+
+
+def test_admin_sections_list(client):
+    login = client.post("/api/admin/auth/login", json={"email": "admin@example.com", "password": "Admin123!"})
+    token = login.json()["data"]["access_token"]
+    headers = {"Authorization": f"Bearer {token}"}
+
+    response = client.get("/api/admin/sections", headers=headers)
+    assert response.status_code == 200
+    sections = response.json()["data"]
+    assert len(sections) > 0
+    assert "key" in sections[0]
+    assert "_sa_instance_state" not in sections[0]
 
 
 def test_contact_form(client):

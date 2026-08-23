@@ -28,3 +28,26 @@ def init_db() -> None:
     from app import models  # noqa: F401
 
     Base.metadata.create_all(bind=engine)
+    _migrate_sqlite_columns()
+
+
+def _migrate_sqlite_columns() -> None:
+    if not settings.database_url.startswith("sqlite"):
+        return
+
+    from sqlalchemy import inspect, text
+
+    migrations = [
+        ("locations", "consultation_days", "TEXT"),
+        ("locations", "map_url", "TEXT"),
+        ("contact_settings", "review_url", "TEXT"),
+    ]
+    inspector = inspect(engine)
+    with engine.begin() as conn:
+        for table, column, col_type in migrations:
+            if table not in inspector.get_table_names():
+                continue
+            existing = {col["name"] for col in inspector.get_columns(table)}
+            if column in existing:
+                continue
+            conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {column} {col_type}"))
