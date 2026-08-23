@@ -343,55 +343,28 @@ class _HeroPillButtonState extends State<_HeroPillButton> {
     final theme = Theme.of(context);
 
     if (widget.filled) {
-      return MouseRegion(
-        onEnter: (_) => setState(() => _hovered = true),
-        onExit: (_) => setState(() => _hovered = false),
-        cursor: SystemMouseCursors.click,
-        child: GestureDetector(
-          onTap: widget.onTap,
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 180),
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [theme.colorScheme.primary, Color.lerp(theme.colorScheme.primary, theme.colorScheme.secondary, 0.5)!],
-              ),
-              borderRadius: BorderRadius.circular(40),
-              boxShadow: [
-                BoxShadow(
-                  color: theme.colorScheme.primary.withValues(alpha: _hovered ? 0.3 : 0.18),
-                  blurRadius: _hovered ? 16 : 10,
-                  offset: Offset(0, _hovered ? 5 : 3),
-                ),
-              ],
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(widget.icon, color: Colors.white, size: 18),
-                const SizedBox(width: 8),
-                Text(widget.label, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
-              ],
-            ),
-          ),
+      return ElevatedButton.icon(
+        onPressed: widget.onTap,
+        icon: Icon(widget.icon, size: 18),
+        label: Text(widget.label),
+        style: ElevatedButton.styleFrom(
+          backgroundColor: theme.colorScheme.primary,
+          foregroundColor: Colors.white,
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(40)),
         ),
       );
     }
 
-    return MouseRegion(
-      onEnter: (_) => setState(() => _hovered = true),
-      onExit: (_) => setState(() => _hovered = false),
-      cursor: SystemMouseCursors.click,
-      child: OutlinedButton.icon(
-        onPressed: widget.onTap,
-        icon: Icon(widget.icon, size: 18),
-        label: Text(widget.label),
-        style: OutlinedButton.styleFrom(
-          foregroundColor: theme.colorScheme.primary,
-          side: BorderSide(color: theme.colorScheme.primary.withValues(alpha: _hovered ? 0.8 : 0.35)),
-          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(40)),
-        ),
+    return OutlinedButton.icon(
+      onPressed: widget.onTap,
+      icon: Icon(widget.icon, size: 18),
+      label: Text(widget.label),
+      style: OutlinedButton.styleFrom(
+        foregroundColor: theme.colorScheme.primary,
+        side: BorderSide(color: theme.colorScheme.primary.withValues(alpha: 0.4)),
+        padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(40)),
       ),
     );
   }
