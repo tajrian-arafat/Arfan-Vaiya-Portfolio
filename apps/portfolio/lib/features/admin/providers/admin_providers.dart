@@ -5,6 +5,7 @@ import 'package:portfolio/features/public/providers/page_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 const _tokenKey = 'admin_access_token';
+const _refreshKey = 'admin_refresh_token';
 
 final sharedPreferencesProvider = Provider<SharedPreferences>((ref) {
   throw UnimplementedError('SharedPreferences must be overridden at startup');
@@ -24,10 +25,21 @@ class AuthTokenNotifier extends StateNotifier<String?> {
 
   final SharedPreferences _prefs;
 
+  String? get refreshToken => _prefs.getString(_refreshKey);
+
+  Future<void> setSession({required String accessToken, String? refreshToken}) async {
+    state = accessToken;
+    await _prefs.setString(_tokenKey, accessToken);
+    if (refreshToken != null) {
+      await _prefs.setString(_refreshKey, refreshToken);
+    }
+  }
+
   Future<void> setToken(String? token) async {
     state = token;
     if (token == null) {
       await _prefs.remove(_tokenKey);
+      await _prefs.remove(_refreshKey);
     } else {
       await _prefs.setString(_tokenKey, token);
     }
@@ -145,7 +157,10 @@ class LoginNotifier extends AsyncNotifier<void> {
       final result = await client.login(email, password);
       final token = result['access_token'] as String?;
       if (token == null) throw Exception('No access token returned');
-      await ref.read(authTokenProvider.notifier).setToken(token);
+      await ref.read(authTokenProvider.notifier).setSession(
+            accessToken: token,
+            refreshToken: result['refresh_token'] as String?,
+          );
       _invalidateAll(ref);
     });
   }
@@ -162,19 +177,38 @@ void _invalidateAll(Ref ref) {
   ref.invalidate(servicesListProvider);
 }
 
+Future<T> _withAuthRetry<T>(Ref ref, Future<T> Function(ApiClient client) action) async {
+  final client = ref.read(adminApiClientProvider);
+  try {
+    return await action(client);
+  } on ApiException catch (error) {
+    if (error.statusCode != 401) rethrow;
+    final refresh = ref.read(authTokenProvider.notifier).refreshToken;
+    if (refresh == null || refresh.isEmpty) {
+      await ref.read(authTokenProvider.notifier).clear();
+      rethrow;
+    }
+    try {
+      final next = await ApiClient().refreshAccessToken(refresh);
+      await ref.read(authTokenProvider.notifier).setSession(accessToken: next, refreshToken: refresh);
+      return await action(ApiClient(token: next));
+    } catch (_) {
+      await ref.read(authTokenProvider.notifier).clear();
+      rethrow;
+    }
+  }
+}
+
 final dashboardProvider = FutureProvider<Map<String, dynamic>>((ref) async {
-  final client = ref.watch(adminApiClientProvider);
-  return client.getDashboard();
+  return _withAuthRetry(ref, (client) => client.getDashboard());
 });
 
 final adminPageProvider = FutureProvider<Map<String, dynamic>>((ref) async {
-  final client = ref.watch(adminApiClientProvider);
-  return client.getAdminPage();
+  return _withAuthRetry(ref, (client) => client.getAdminPage());
 });
 
 final servicesListProvider = FutureProvider<List<dynamic>>((ref) async {
-  final client = ref.watch(adminApiClientProvider);
-  return client.listServices();
+  return _withAuthRetry(ref, (client) => client.listServices());
 });
 
 final adminSectionProvider = StateProvider<AdminSection>((ref) => AdminSection.dashboard);

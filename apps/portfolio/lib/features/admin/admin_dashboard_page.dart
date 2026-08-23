@@ -4,6 +4,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:portfolio/core/config/app_config.dart';
 import 'package:portfolio/features/admin/providers/admin_providers.dart';
 import 'package:portfolio/features/admin/widgets/admin_panels.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+Future<void> _openPublicSite() async {
+  final url = '${AppConfig.apiBaseUrl.replaceAll(RegExp(r'/+$'), '')}/site/';
+  final uri = Uri.parse(url);
+  if (await canLaunchUrl(uri)) {
+    await launchUrl(uri, webOnlyWindowName: '_blank');
+  } else {
+    await Clipboard.setData(ClipboardData(text: url));
+  }
+}
 
 class AdminDashboardPage extends ConsumerWidget {
   const AdminDashboardPage({super.key});
@@ -15,33 +26,42 @@ class AdminDashboardPage extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Dr. Arfanullah Raihan — Admin'),
+        title: Text(isWide ? 'Dr. Arfanullah Raihan — Admin' : 'Admin'),
         actions: [
-          TextButton.icon(
-            onPressed: () async {
-              final base = AppConfig.apiBaseUrl.replaceAll(RegExp(r'/+$'), '');
-              await Clipboard.setData(ClipboardData(text: '$base/site/'));
-              if (context.mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Public site URL copied')),
-                );
-              }
-            },
-            icon: const Icon(Icons.open_in_new, size: 18),
-            label: const Text('View Site'),
-          ),
-          const _PreviewButton(),
-          const SizedBox(width: 8),
-          const _PublishButton(),
-          const SizedBox(width: 8),
-          IconButton(
-            icon: const Icon(Icons.logout),
-            tooltip: 'Logout',
-            onPressed: () async {
-              await ref.read(loginProvider.notifier).logout();
-              if (context.mounted) Navigator.of(context).pushReplacementNamed('/login');
-            },
-          ),
+          if (isWide) ...[
+            TextButton.icon(
+              onPressed: () => _openPublicSite(),
+              icon: const Icon(Icons.open_in_new, size: 18),
+              label: const Text('View Site'),
+            ),
+            const _PreviewButton(),
+            const SizedBox(width: 8),
+            const _PublishButton(),
+          ] else ...[
+            const _PublishButton(),
+            PopupMenuButton<String>(
+              onSelected: (value) async {
+                if (value == 'site') await _openPublicSite();
+                if (value == 'logout') {
+                  await ref.read(loginProvider.notifier).logout();
+                  if (context.mounted) Navigator.of(context).pushReplacementNamed('/login');
+                }
+              },
+              itemBuilder: (context) => const [
+                PopupMenuItem(value: 'site', child: Text('View Site')),
+                PopupMenuItem(value: 'logout', child: Text('Logout')),
+              ],
+            ),
+          ],
+          if (isWide)
+            IconButton(
+              icon: const Icon(Icons.logout),
+              tooltip: 'Logout',
+              onPressed: () async {
+                await ref.read(loginProvider.notifier).logout();
+                if (context.mounted) Navigator.of(context).pushReplacementNamed('/login');
+              },
+            ),
           const SizedBox(width: 8),
         ],
       ),
@@ -135,7 +155,27 @@ class _DashboardPanel extends ConsumerWidget {
 
     return statsAsync.when(
       loading: () => const Center(child: CircularProgressIndicator()),
-      error: (e, _) => Text('Error: $e'),
+      error: (e, _) => Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Could not load dashboard', style: Theme.of(context).textTheme.headlineSmall),
+            const SizedBox(height: 8),
+            Text('$e'),
+            const SizedBox(height: 16),
+            ElevatedButton(
+              onPressed: () async {
+                await ref.read(loginProvider.notifier).logout();
+                if (context.mounted) {
+                  Navigator.of(context).pushNamedAndRemoveUntil('/login', (_) => false);
+                }
+              },
+              child: const Text('Sign in again'),
+            ),
+          ],
+        ),
+      ),
       data: (stats) {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,

@@ -10,7 +10,7 @@ class Settings(BaseSettings):
     debug: bool = True
     api_prefix: str = "/api"
     secret_key: str = "dev-secret-change-in-production"
-    access_token_expire_minutes: int = 15
+    access_token_expire_minutes: int = 10080
     refresh_token_expire_days: int = 7
     database_url: str = "sqlite:///./data/portfolio.db"
     media_root: str = "./storage/media"
