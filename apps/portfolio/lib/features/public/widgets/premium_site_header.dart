@@ -43,10 +43,7 @@ class PremiumSiteHeader extends StatelessWidget {
             padding: EdgeInsets.symmetric(horizontal: sectionHorizontalPadding(context), vertical: 10),
             child: isCompact
                 ? _CompactHeader(
-                    displayName: displayName,
-                    specialty: specialty,
                     navigation: navigation,
-                    contact: contact,
                     onNavigate: _navigate,
                   )
                 : _DesktopHeader(
@@ -145,34 +142,34 @@ class _DesktopHeader extends StatelessWidget {
 
 class _CompactHeader extends StatelessWidget {
   const _CompactHeader({
-    required this.displayName,
-    required this.specialty,
     required this.navigation,
-    required this.contact,
     required this.onNavigate,
   });
 
-  final String displayName;
-  final String specialty;
   final List<Map<String, dynamic>> navigation;
-  final Map<String, dynamic> contact;
   final void Function(String) onNavigate;
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Row(
       children: [
-        Expanded(
-          child: _HeaderLogo(displayName: displayName, specialty: specialty, compact: true, onTap: () => onNavigate('hero')),
+        MouseRegion(
+          cursor: SystemMouseCursors.click,
+          child: GestureDetector(
+            onTap: () => onNavigate('hero'),
+            child: OphthalmologyMark(size: 40),
+          ),
         ),
-        _AppointmentPillButton(
-          phone: contact['phone'] as String?,
-          compact: true,
-          onBook: () => onNavigate('contact_form'),
+        const Spacer(),
+        IconButton(
+          tooltip: 'Book Appointment',
+          onPressed: () => onNavigate('contact_form'),
+          icon: Icon(Icons.calendar_month, color: theme.colorScheme.primary),
         ),
         IconButton(
           tooltip: 'Admin Login',
-          icon: Icon(Icons.admin_panel_settings_outlined, color: Theme.of(context).colorScheme.primary),
+          icon: Icon(Icons.admin_panel_settings_outlined, color: theme.colorScheme.primary),
           onPressed: () => _openAdmin(),
         ),
         IconButton(
@@ -202,6 +199,15 @@ class _CompactHeader extends StatelessWidget {
                     onNavigate(item['target'] as String? ?? '');
                   },
                 ),
+              ),
+              const SizedBox(height: 8),
+              ElevatedButton.icon(
+                onPressed: () {
+                  Navigator.pop(ctx);
+                  onNavigate('contact_form');
+                },
+                icon: const Icon(Icons.calendar_month),
+                label: const Text('Book Appointment'),
               ),
               const SizedBox(height: 8),
               ElevatedButton(onPressed: () { Navigator.pop(ctx); onNavigate('testimonials'); }, child: const Text('Leave Review')),
@@ -245,10 +251,11 @@ class _HeaderLogo extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final script = GoogleFonts.allura(
-      fontSize: compact ? 22 : 28,
+    final script = GoogleFonts.playfairDisplay(
+      fontSize: compact ? 16 : 20,
+      fontWeight: FontWeight.w600,
       color: theme.colorScheme.primary,
-      height: 1.1,
+      height: 1.15,
     );
     final tagStyle = theme.textTheme.labelSmall?.copyWith(
       letterSpacing: 1.6,

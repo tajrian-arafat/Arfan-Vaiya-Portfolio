@@ -35,6 +35,16 @@ class ApiClient {
     return jsonDecode(response.body)['data'] as Map<String, dynamic>;
   }
 
+  Future<String> refreshAccessToken(String refreshToken) async {
+    final response = await _client.post(
+      _uri('/api/admin/auth/refresh'),
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode({'refresh_token': refreshToken}),
+    );
+    _ensureSuccess(response);
+    return jsonDecode(response.body)['data']['access_token'] as String;
+  }
+
   Future<Map<String, dynamic>> getDashboard() async {
     final response = await _client.get(_uri('/api/admin/dashboard'), headers: _headers);
     _ensureSuccess(response);

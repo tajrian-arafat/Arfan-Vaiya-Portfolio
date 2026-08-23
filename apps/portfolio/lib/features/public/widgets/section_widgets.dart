@@ -95,10 +95,11 @@ class HeroSection extends StatelessWidget {
     final imageUrl = heroImage?['url'] as String? ?? photo?['url'] as String?;
     final displayName = profile['display_name'] as String? ?? 'Dr. Arfanullah Raihan';
     final headline = profile['headline'] as String? ?? 'Expert Eye Care for Every Stage of Life';
-    final scriptName = GoogleFonts.allura(
-      fontSize: isWide ? 52 : 40,
+    final nameStyle = GoogleFonts.playfairDisplay(
+      fontSize: isWide ? 44 : 32,
+      fontWeight: FontWeight.w600,
       color: theme.colorScheme.primary,
-      height: 1.05,
+      height: 1.15,
     );
 
     return Container(
@@ -144,6 +145,10 @@ class HeroSection extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: isWide ? CrossAxisAlignment.start : CrossAxisAlignment.center,
                         children: [
+                          if (!isWide) ...[
+                            _HeroPortraitFrame(imageUrl: imageUrl, compact: true),
+                            const SizedBox(height: 24),
+                          ],
                           Wrap(
                             spacing: 10,
                             runSpacing: 10,
@@ -159,7 +164,7 @@ class HeroSection extends StatelessWidget {
                           Text(
                             displayName,
                             textAlign: isWide ? TextAlign.start : TextAlign.center,
-                            style: scriptName,
+                            style: nameStyle,
                           ),
                           const SizedBox(height: 12),
                           Text(
@@ -215,21 +220,16 @@ class HeroSection extends StatelessWidget {
                               ),
                             ],
                           ),
-                          if (!isWide && imageUrl != null) ...[
-                            const SizedBox(height: 32),
-                            _HeroPortraitFrame(imageUrl: imageUrl, compact: true),
-                          ],
                         ],
                       ),
                     ),
-                    if (isWide) const SizedBox(width: 48),
-                    if (isWide && imageUrl != null)
+                    if (isWide) ...[
+                      const SizedBox(width: 48),
                       Expanded(
                         flex: 5,
                         child: _HeroPortraitFrame(imageUrl: imageUrl),
-                      )
-                    else if (isWide)
-                      const Spacer(flex: 5),
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -242,9 +242,9 @@ class HeroSection extends StatelessWidget {
 }
 
 class _HeroPortraitFrame extends StatelessWidget {
-  const _HeroPortraitFrame({required this.imageUrl, this.compact = false});
+  const _HeroPortraitFrame({this.imageUrl, this.compact = false});
 
-  final String imageUrl;
+  final String? imageUrl;
   final bool compact;
 
   @override
@@ -288,7 +288,12 @@ class _HeroPortraitFrame extends StatelessWidget {
             border: Border.all(color: Colors.white, width: 6),
           ),
           clipBehavior: Clip.antiAlias,
-          child: BrandedImage(url: imageUrl, fit: BoxFit.cover, borderRadius: 14),
+          child: imageUrl != null && imageUrl!.isNotEmpty
+              ? BrandedImage(url: imageUrl!, fit: BoxFit.cover, borderRadius: 14)
+              : ColoredBox(
+                  color: theme.colorScheme.primary.withValues(alpha: 0.08),
+                  child: Icon(Icons.person, size: compact ? 72 : 96, color: theme.colorScheme.primary.withValues(alpha: 0.35)),
+                ),
         ),
         if (!compact)
           Positioned(
@@ -1695,10 +1700,36 @@ class DemoBanner extends StatelessWidget {
               Icon(Icons.info_outline, size: 18, color: Colors.brown.shade800),
               const SizedBox(width: 8),
               Flexible(
-                child: Text(
-                  'DEMO CONTENT — Replace all text, images, and videos via Admin Login.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: Colors.brown.shade800, fontSize: 13, fontWeight: FontWeight.w500),
+                child: Wrap(
+                  alignment: WrapAlignment.center,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(
+                      'DEMO CONTENT — Replace content via ',
+                      style: TextStyle(color: Colors.brown.shade800, fontSize: 13, fontWeight: FontWeight.w500),
+                    ),
+                    GestureDetector(
+                      onTap: () async {
+                        final uri = Uri.parse(AppConfig.resolveAdminUiUrl());
+                        if (await canLaunchUrl(uri)) {
+                          await launchUrl(uri, webOnlyWindowName: '_blank');
+                        }
+                      },
+                      child: Text(
+                        'Admin Login',
+                        style: TextStyle(
+                          color: Colors.brown.shade900,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w800,
+                          decoration: TextDecoration.underline,
+                        ),
+                      ),
+                    ),
+                    Text(
+                      '.',
+                      style: TextStyle(color: Colors.brown.shade800, fontSize: 13, fontWeight: FontWeight.w500),
+                    ),
+                  ],
                 ),
               ),
             ],
