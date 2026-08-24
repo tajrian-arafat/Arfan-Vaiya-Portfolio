@@ -27,7 +27,7 @@ from app.models import (
     ThemeSettings,
     Video,
 )
-from app.cli.media_seed import ensure_demo_media
+from app.cli.media_seed import ensure_demo_media, ensure_portrait_library, ensure_section_photos
 
 
 def seed_demo_content(db: Session) -> None:
@@ -77,12 +77,12 @@ def seed_demo_content(db: Session) -> None:
     sections = [
         ("hero", "Welcome", None, 1),
         ("contact_strip", "Get in Touch", "Reach out today", 2),
-        ("about", "About", "Professional introduction", 3),
+        ("about", "Biography & Qualifications", "Doctor's chamber and academic profile", 3),
         ("statistics", "Highlights", "Key achievements", 4),
-        ("services", "Services", "Professional services", 5),
+        ("services", "Clinical Procedures", "Hands-on diagnostic and surgical eye care", 5),
         ("experience", "Experience", "Career history", 6),
         ("qualifications", "Qualifications", "Degrees & certifications", 7),
-        ("organizations", "Affiliations", "Professional memberships", 8),
+        ("organizations", "Hospital Affiliations & Clinical Practice", "Collaborative hospital rounds and professional network", 8),
         ("media_videos", "Media", "Featured videos", 9),
         ("gallery", "Gallery", "Our practice", 10),
         ("testimonials", "Testimonials", "What patients say", 11),
@@ -122,8 +122,8 @@ def seed_demo_content(db: Session) -> None:
         )
 
     services = [
-        ("Comprehensive Eye Exam", "Complete Vision Assessment", "Detailed evaluation of vision, eye pressure, retina, and overall ocular health using modern diagnostic equipment."),
-        ("Cataract Surgery & Care", "Restore Clear Vision", "Advanced cataract assessment, surgical planning, and post-operative follow-up for safe, effective outcomes."),
+        ("Comprehensive Eye Exam", "Clinical Procedures", "Hands-on slit-lamp examination and complete vision assessment for every age, including pediatric eye care."),
+        ("Cataract & Advanced Eye Surgery", "Surgical Care", "Cataract surgery and advanced ophthalmic procedures in a modern operating theatre, with careful planning and post-operative follow-up."),
         ("Glaucoma Management", "Protect Your Sight", "Early detection, medical therapy, and long-term monitoring to prevent vision loss from glaucoma."),
     ]
     for i, (title, subtitle, description) in enumerate(services):
@@ -362,6 +362,8 @@ def seed_demo_content(db: Session) -> None:
 
     db.commit()
     ensure_demo_media(db)
+    ensure_portrait_library(db)
+    ensure_section_photos(db)
 
 
 def reseed_demo_content(db: Session) -> None:

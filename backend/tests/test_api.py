@@ -41,6 +41,12 @@ def test_public_page(client):
     assert response.status_code == 200
     data = response.json()["data"]
     assert data["profile"]["display_name"] == "Dr. Arfanullah Raihan"
+    assert data["profile"]["hero_image"]["url"]
+    assert data["profile"]["profile_photo"]["url"]
+    assert data["team_image"]["url"]
+    service_titles = [s["title"] for s in data["services"]]
+    assert "Cataract & Advanced Eye Surgery" in service_titles
+    assert any(s["image"] and s["image"]["url"] for s in data["services"])
     assert len(data["sections"]) > 0
     assert data["demo_content_active"] is True
     assert len(data["locations"]) >= 2
@@ -82,6 +88,23 @@ def test_admin_sections_list(client):
     assert len(sections) > 0
     assert "key" in sections[0]
     assert "_sa_instance_state" not in sections[0]
+
+
+def test_media_library_includes_portraits(client):
+    login = client.post("/api/admin/auth/login", json={"email": "admin@example.com", "password": "Admin123!"})
+    token = login.json()["data"]["access_token"]
+    headers = {"Authorization": f"Bearer {token}"}
+
+    response = client.get("/api/admin/media", headers=headers)
+    assert response.status_code == 200
+    names = {item["original_name"] for item in response.json()["data"]}
+    assert "Dr-Raihan-hero-portrait.jpg" in names
+    assert "Dr-Raihan-about-portrait.jpg" in names
+    assert "Dr-Raihan-in-clinic.jpg" in names
+    assert "Dr-Raihan-slitlamp-exam.jpg" in names
+    assert "Dr-Raihan-operating-theatre.jpg" in names
+    assert "Dr-Raihan-clinical-rounds.jpg" in names
+    assert "clinic-reception.jpg" in names
 
 
 def test_contact_form(client):

@@ -661,7 +661,12 @@ class _ServiceCardState extends State<_ServiceCard> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               if (image?['url'] != null)
-                BrandedImage(url: image!['url'] as String, aspectRatio: 16 / 10, borderRadius: 0)
+                BrandedImage(
+                  url: image!['url'] as String,
+                  aspectRatio: 16 / 10,
+                  borderRadius: 0,
+                  alignment: Alignment.topCenter,
+                )
               else
                 Container(
                   height: 8,
@@ -773,33 +778,57 @@ class OrganizationsSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final items = (page['organizations'] as List<dynamic>? ?? []).cast<Map<String, dynamic>>();
     final theme = Theme.of(context);
+    final teamImage = page['team_image'] as Map<String, dynamic>?;
+    final teamUrl = teamImage?['url'] as String?;
 
     return SectionShell(
       id: 'organizations',
-      title: section['title'] as String? ?? 'Affiliations',
+      title: section['title'] as String? ?? 'Hospital Affiliations & Clinical Practice',
       subtitle: section['subtitle'] as String?,
-      eyebrow: 'Professional Network',
-      child: Wrap(
-        spacing: 20,
-        runSpacing: 20,
-        children: items.map((org) {
-          return SizedBox(
-            width: MediaQuery.sizeOf(context).width > 600 ? 340 : double.infinity,
-            child: Card(
-              child: ListTile(
-                contentPadding: const EdgeInsets.all(20),
-                leading: CircleAvatar(
-                  backgroundColor: theme.colorScheme.primary.withValues(alpha: 0.1),
-                  child: Text((org['name'] as String? ?? 'O')[0], style: TextStyle(color: theme.colorScheme.primary)),
-                ),
-                title: Text(org['name'] as String? ?? '', style: theme.textTheme.titleMedium),
-                subtitle: Text(org['role'] as String? ?? ''),
-                trailing: org['url'] != null ? const Icon(Icons.open_in_new, size: 18) : null,
-                onTap: org['url'] != null ? () => _launchUrl(org['url'] as String) : null,
+      eyebrow: 'Our Team',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (teamUrl != null && teamUrl.isNotEmpty) ...[
+            BrandedImage(
+              url: teamUrl,
+              alt: teamImage?['alt_text'] as String? ?? 'Hospital clinical rounds',
+              aspectRatio: 16 / 9,
+              width: double.infinity,
+              alignment: Alignment.center,
+            ),
+            const SizedBox(height: 12),
+            Text(
+              'Hospital clinical rounds',
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.onSurface.withValues(alpha: 0.7),
               ),
             ),
-          );
-        }).toList(),
+            const SizedBox(height: 28),
+          ],
+          Wrap(
+            spacing: 20,
+            runSpacing: 20,
+            children: items.map((org) {
+              return SizedBox(
+                width: MediaQuery.sizeOf(context).width > 600 ? 340 : double.infinity,
+                child: Card(
+                  child: ListTile(
+                    contentPadding: const EdgeInsets.all(20),
+                    leading: CircleAvatar(
+                      backgroundColor: theme.colorScheme.primary.withValues(alpha: 0.1),
+                      child: Text((org['name'] as String? ?? 'O')[0], style: TextStyle(color: theme.colorScheme.primary)),
+                    ),
+                    title: Text(org['name'] as String? ?? '', style: theme.textTheme.titleMedium),
+                    subtitle: Text(org['role'] as String? ?? ''),
+                    trailing: org['url'] != null ? const Icon(Icons.open_in_new, size: 18) : null,
+                    onTap: org['url'] != null ? () => _launchUrl(org['url'] as String) : null,
+                  ),
+                ),
+              );
+            }).toList(),
+          ),
+        ],
       ),
     );
   }
