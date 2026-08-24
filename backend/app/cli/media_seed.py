@@ -52,8 +52,11 @@ def create_demo_asset(
 # Named copies shown in Admin → Media Library. Kept separate from the
 # generic demo filenames so editors can pick the doctor portraits easily.
 PORTRAIT_LIBRARY_ASSETS: tuple[tuple[str, str, str], ...] = (
-    ("hero.jpg", "Dr-Raihan-hero-portrait.jpg", "Dr. Arfanullah Raihan, consultant ophthalmologist"),
-    ("profile.jpg", "Dr-Raihan-about-portrait.jpg", "Dr. Arfanullah Raihan — professional portrait"),
+    ("hero.jpg", "Dr-Raihan-hero-portrait.jpg", "Dr. Arfanullah Raihan, lead consultant ophthalmologist"),
+    ("profile.jpg", "Dr-Raihan-about-portrait.jpg", "Dr. Arfanullah Raihan in the consultation chamber"),
+    ("service-exam.jpg", "Dr-Raihan-slitlamp-exam.jpg", "Slit-lamp examination with a young patient"),
+    ("service-surgery.jpg", "Dr-Raihan-operating-theatre.jpg", "Dr. Arfanullah Raihan in the ophthalmic operating theatre"),
+    ("team-rounds.jpg", "Dr-Raihan-clinical-rounds.jpg", "Hospital clinical rounds with the ophthalmology team"),
     ("gallery1.jpg", "clinic-reception.jpg", "Modern ophthalmology clinic reception"),
     ("gallery2.jpg", "clinic-consultation-suite.jpg", "Private eye examination room"),
     ("gallery3.jpg", "clinic-diagnostics.jpg", "Ophthalmic diagnostic equipment"),
@@ -75,6 +78,126 @@ def ensure_portrait_library(db: Session) -> list[MediaAsset]:
     if created:
         db.commit()
     return created
+
+
+def _named_asset(db: Session, original_name: str) -> MediaAsset | None:
+    return db.query(MediaAsset).filter(MediaAsset.original_name == original_name).order_by(MediaAsset.id.desc()).first()
+
+
+def upsert_named_asset(db: Session, source_name: str, original_name: str, alt_text: str) -> MediaAsset | None:
+    source = DEMO_ASSETS_DIR / source_name
+    if not source.exists():
+        return _named_asset(db, original_name)
+
+    existing = _named_asset(db, original_name)
+    if existing is None:
+        return create_demo_asset(db, source_name, alt_text, original_name=original_name)
+
+    settings = get_settings()
+    dest = Path(settings.media_root) / existing.filename
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(source, dest)
+    existing.size_bytes = dest.stat().st_size
+    existing.alt_text = alt_text
+    existing.mime_type = "image/jpeg"
+    return existing
+
+
+def ensure_section_photos(db: Session) -> None:
+    """Place hero, about, services, surgery, and team photos on the live page."""
+    from datetime import UTC, datetime
+
+    from app.models import ContentStatus, GalleryItem, Organization, Profile, Section, Service
+
+    ensure_portrait_library(db)
+
+    hero = upsert_named_asset(
+        db,
+        "hero.jpg",
+        "Dr-Raihan-hero-portrait.jpg",
+        "Dr. Arfanullah Raihan, lead consultant ophthalmologist",
+    )
+    about = upsert_named_asset(
+        db,
+        "profile.jpg",
+        "Dr-Raihan-about-portrait.jpg",
+        "Dr. Arfanullah Raihan in the consultation chamber",
+    )
+    exam = upsert_named_asset(
+        db,
+        "service-exam.jpg",
+        "Dr-Raihan-slitlamp-exam.jpg",
+        "Slit-lamp examination with a young patient",
+    )
+    surgery = upsert_named_asset(
+        db,
+        "service-surgery.jpg",
+        "Dr-Raihan-operating-theatre.jpg",
+        "Dr. Arfanullah Raihan in the ophthalmic operating theatre",
+    )
+    team = upsert_named_asset(
+        db,
+        "team-rounds.jpg",
+        "Dr-Raihan-clinical-rounds.jpg",
+        "Hospital clinical rounds with the ophthalmology team",
+    )
+
+    profile = db.query(Profile).first()
+    if profile:
+        if hero is not None:
+            profile.hero_image_id = hero.id
+        if about is not None:
+            profile.profile_photo_id = about.id
+
+    services = db.query(Service).order_by(Service.sort_order, Service.id).all()
+    if services and exam is not None:
+        services[0].image_id = exam.id
+        services[0].title = "Comprehensive Eye Exam"
+        services[0].subtitle = "Clinical Procedures"
+        services[0].featured = True
+        services[0].description = (
+            "Hands-on slit-lamp examination and complete vision assessment for every age, "
+            "including pediatric eye care."
+        )
+    if len(services) >= 2 and surgery is not None:
+        services[1].image_id = surgery.id
+        services[1].title = "Cataract & Advanced Eye Surgery"
+        services[1].subtitle = "Surgical Care"
+        services[1].description = (
+            "Cataract surgery and advanced ophthalmic procedures in a modern operating theatre, "
+            "with careful planning and post-operative follow-up."
+        )
+
+    titles = {
+        "about": ("Biography & Qualifications", "Doctor's chamber and academic profile"),
+        "services": ("Clinical Procedures", "Hands-on diagnostic and surgical eye care"),
+        "organizations": ("Hospital Affiliations & Clinical Practice", "Collaborative hospital rounds and professional network"),
+    }
+    for key, (title, subtitle) in titles.items():
+        section = db.query(Section).filter(Section.key == key).first()
+        if section:
+            section.title = title
+            section.subtitle = subtitle
+
+    org = db.query(Organization).order_by(Organization.sort_order, Organization.id).first()
+    if org is not None and team is not None:
+        org.logo_id = team.id
+
+    if team is not None:
+        existing = db.query(GalleryItem).filter(GalleryItem.caption == "Hospital clinical rounds").first()
+        if existing is None:
+            next_order = db.query(GalleryItem).count()
+            db.add(
+                GalleryItem(
+                    caption="Hospital clinical rounds",
+                    image_id=team.id,
+                    sort_order=next_order,
+                    status=ContentStatus.PUBLISHED.value,
+                    published_at=datetime.now(UTC),
+                )
+            )
+
+    db.commit()
 
 
 def ensure_demo_media(db: Session) -> None:

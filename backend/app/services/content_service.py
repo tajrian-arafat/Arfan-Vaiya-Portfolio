@@ -197,6 +197,13 @@ def build_public_page(db: Session, include_drafts: bool = False) -> dict[str, An
             }
             for o in list_entities(db, Organization, include_drafts)
         ],
+        "team_image": media_dict(
+            db,
+            next(
+                (o.logo_id for o in list_entities(db, Organization, include_drafts) if o.logo_id),
+                None,
+            ),
+        ),
         "gallery": [
             {
                 "id": g.id,

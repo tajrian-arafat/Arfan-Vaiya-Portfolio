@@ -13,7 +13,7 @@ from app.core.database import init_db
 from app.services.auth_service import ensure_default_admin
 from app.core.database import SessionLocal
 from app.cli.seed import seed_demo_content
-from app.cli.media_seed import ensure_demo_media, ensure_portrait_library
+from app.cli.media_seed import ensure_demo_media, ensure_portrait_library, ensure_section_photos
 
 settings = get_settings()
 
@@ -30,6 +30,7 @@ async def lifespan(_: FastAPI):
             seed_demo_content(db)
         ensure_demo_media(db)
         ensure_portrait_library(db)
+        ensure_section_photos(db)
     finally:
         db.close()
     yield

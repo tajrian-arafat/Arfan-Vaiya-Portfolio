@@ -41,6 +41,12 @@ def test_public_page(client):
     assert response.status_code == 200
     data = response.json()["data"]
     assert data["profile"]["display_name"] == "Dr. Arfanullah Raihan"
+    assert data["profile"]["hero_image"]["url"]
+    assert data["profile"]["profile_photo"]["url"]
+    assert data["team_image"]["url"]
+    service_titles = [s["title"] for s in data["services"]]
+    assert "Cataract & Advanced Eye Surgery" in service_titles
+    assert any(s["image"] and s["image"]["url"] for s in data["services"])
     assert len(data["sections"]) > 0
     assert data["demo_content_active"] is True
     assert len(data["locations"]) >= 2
@@ -95,6 +101,9 @@ def test_media_library_includes_portraits(client):
     assert "Dr-Raihan-hero-portrait.jpg" in names
     assert "Dr-Raihan-about-portrait.jpg" in names
     assert "Dr-Raihan-in-clinic.jpg" in names
+    assert "Dr-Raihan-slitlamp-exam.jpg" in names
+    assert "Dr-Raihan-operating-theatre.jpg" in names
+    assert "Dr-Raihan-clinical-rounds.jpg" in names
     assert "clinic-reception.jpg" in names
 
 
