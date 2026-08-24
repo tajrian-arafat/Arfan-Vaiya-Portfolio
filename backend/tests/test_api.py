@@ -84,6 +84,20 @@ def test_admin_sections_list(client):
     assert "_sa_instance_state" not in sections[0]
 
 
+def test_media_library_includes_portraits(client):
+    login = client.post("/api/admin/auth/login", json={"email": "admin@example.com", "password": "Admin123!"})
+    token = login.json()["data"]["access_token"]
+    headers = {"Authorization": f"Bearer {token}"}
+
+    response = client.get("/api/admin/media", headers=headers)
+    assert response.status_code == 200
+    names = {item["original_name"] for item in response.json()["data"]}
+    assert "Dr-Raihan-hero-portrait.jpg" in names
+    assert "Dr-Raihan-about-portrait.jpg" in names
+    assert "Dr-Raihan-in-clinic.jpg" in names
+    assert "clinic-reception.jpg" in names
+
+
 def test_contact_form(client):
     response = client.post(
         "/api/public/contact",
