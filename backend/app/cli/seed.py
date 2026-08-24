@@ -27,7 +27,7 @@ from app.models import (
     ThemeSettings,
     Video,
 )
-from app.cli.media_seed import ensure_demo_media
+from app.cli.media_seed import ensure_demo_media, ensure_portrait_library
 
 
 def seed_demo_content(db: Session) -> None:
@@ -362,6 +362,7 @@ def seed_demo_content(db: Session) -> None:
 
     db.commit()
     ensure_demo_media(db)
+    ensure_portrait_library(db)
 
 
 def reseed_demo_content(db: Session) -> None:

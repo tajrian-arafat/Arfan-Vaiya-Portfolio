@@ -30,11 +30,16 @@ def _copy_demo_file(source_name: str, alt_text: str) -> tuple[str, int]:
     return filename, dest.stat().st_size
 
 
-def create_demo_asset(db: Session, source_name: str, alt_text: str) -> MediaAsset:
+def create_demo_asset(
+    db: Session,
+    source_name: str,
+    alt_text: str,
+    original_name: str | None = None,
+) -> MediaAsset:
     filename, size_bytes = _copy_demo_file(source_name, alt_text)
     asset = MediaAsset(
         filename=filename,
-        original_name=source_name,
+        original_name=original_name or source_name,
         mime_type="image/jpeg",
         size_bytes=size_bytes,
         alt_text=alt_text,
@@ -42,6 +47,34 @@ def create_demo_asset(db: Session, source_name: str, alt_text: str) -> MediaAsse
     db.add(asset)
     db.flush()
     return asset
+
+
+# Named copies shown in Admin → Media Library. Kept separate from the
+# generic demo filenames so editors can pick the doctor portraits easily.
+PORTRAIT_LIBRARY_ASSETS: tuple[tuple[str, str, str], ...] = (
+    ("hero.jpg", "Dr-Raihan-hero-portrait.jpg", "Dr. Arfanullah Raihan, consultant ophthalmologist"),
+    ("profile.jpg", "Dr-Raihan-about-portrait.jpg", "Dr. Arfanullah Raihan — professional portrait"),
+    ("gallery1.jpg", "clinic-reception.jpg", "Modern ophthalmology clinic reception"),
+    ("gallery2.jpg", "clinic-consultation-suite.jpg", "Private eye examination room"),
+    ("gallery3.jpg", "clinic-diagnostics.jpg", "Ophthalmic diagnostic equipment"),
+    ("gallery4.jpg", "Dr-Raihan-in-clinic.jpg", "Dr. Arfanullah Raihan at the examination desk"),
+)
+
+
+def ensure_portrait_library(db: Session) -> list[MediaAsset]:
+    """Add doctor portraits and clinic photos even when the library already has items."""
+    if not DEMO_ASSETS_DIR.exists():
+        return []
+
+    created: list[MediaAsset] = []
+    for source_name, original_name, alt_text in PORTRAIT_LIBRARY_ASSETS:
+        existing = db.query(MediaAsset).filter(MediaAsset.original_name == original_name).first()
+        if existing is not None:
+            continue
+        created.append(create_demo_asset(db, source_name, alt_text, original_name=original_name))
+    if created:
+        db.commit()
+    return created
 
 
 def ensure_demo_media(db: Session) -> None:
