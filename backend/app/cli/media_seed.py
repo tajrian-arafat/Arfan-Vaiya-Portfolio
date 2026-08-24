@@ -60,11 +60,11 @@ def ensure_demo_media(db: Session) -> None:
         "service3": create_demo_asset(db, "service3.jpg", "Preventive care program"),
         "testimonial1": create_demo_asset(db, "testimonial1.jpg", "Client A portrait"),
         "testimonial2": create_demo_asset(db, "testimonial2.jpg", "Client B portrait"),
-        "gallery1": create_demo_asset(db, "gallery1.jpg", "Modern clinic reception"),
-        "gallery2": create_demo_asset(db, "gallery2.jpg", "Consultation room"),
-        "gallery3": create_demo_asset(db, "gallery3.jpg", "Medical equipment"),
-        "gallery4": create_demo_asset(db, "gallery4.jpg", "Healthcare team"),
-        "og": create_demo_asset(db, "hero.jpg", "Dr. Example Name portfolio preview"),
+        "gallery1": create_demo_asset(db, "gallery1.jpg", "Modern ophthalmology clinic reception"),
+        "gallery2": create_demo_asset(db, "gallery2.jpg", "Private eye examination room"),
+        "gallery3": create_demo_asset(db, "gallery3.jpg", "Ophthalmic diagnostic equipment"),
+        "gallery4": create_demo_asset(db, "gallery4.jpg", "Dr. Arfanullah Raihan in clinic"),
+        "og": create_demo_asset(db, "hero.jpg", "Dr. Arfanullah Raihan — consultant ophthalmologist"),
     }
 
     from app.models import (
@@ -104,10 +104,10 @@ def ensure_demo_media(db: Session) -> None:
 
     if db.query(GalleryItem).count() == 0:
         captions = [
-            "Welcoming reception area",
+            "Welcoming reception",
             "Private consultation suite",
-            "State-of-the-art diagnostics",
-            "Dedicated care team",
+            "Diagnostic equipment",
+            "In-clinic consultation",
         ]
         for i, (key, caption) in enumerate(zip(["gallery1", "gallery2", "gallery3", "gallery4"], captions, strict=True)):
             from datetime import UTC, datetime

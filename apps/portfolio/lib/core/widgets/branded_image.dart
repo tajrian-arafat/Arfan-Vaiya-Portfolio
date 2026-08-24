@@ -7,6 +7,7 @@ class BrandedImage extends StatelessWidget {
     required this.url,
     this.alt,
     this.fit = BoxFit.cover,
+    this.alignment = Alignment.center,
     this.height,
     this.width,
     this.borderRadius = 16,
@@ -16,6 +17,7 @@ class BrandedImage extends StatelessWidget {
   final String url;
   final String? alt;
   final BoxFit fit;
+  final Alignment alignment;
   final double? height;
   final double? width;
   final double borderRadius;
@@ -29,6 +31,7 @@ class BrandedImage extends StatelessWidget {
     Widget image = Image.network(
       imageUrl,
       fit: fit,
+      alignment: alignment,
       height: height,
       width: width,
       loadingBuilder: (context, child, progress) {

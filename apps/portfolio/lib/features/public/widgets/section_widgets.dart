@@ -289,7 +289,13 @@ class _HeroPortraitFrame extends StatelessWidget {
           ),
           clipBehavior: Clip.antiAlias,
           child: imageUrl != null && imageUrl!.isNotEmpty
-              ? BrandedImage(url: imageUrl!, fit: BoxFit.cover, borderRadius: 14)
+              ? BrandedImage(
+                  url: imageUrl!,
+                  fit: BoxFit.cover,
+                  alignment: Alignment.topCenter,
+                  borderRadius: 14,
+                  alt: 'Dr. Arfanullah Raihan, consultant ophthalmologist',
+                )
               : ColoredBox(
                   color: theme.colorScheme.primary.withValues(alpha: 0.08),
                   child: Icon(Icons.person, size: compact ? 72 : 96, color: theme.colorScheme.primary.withValues(alpha: 0.35)),
@@ -447,7 +453,13 @@ class AboutSection extends StatelessWidget {
               flex: 2,
               child: Padding(
                 padding: EdgeInsets.only(right: isWide ? 48 : 0, bottom: isWide ? 0 : 32),
-                child: BrandedImage(url: photo!['url'] as String, height: isWide ? 420 : 260, width: double.infinity),
+                child: BrandedImage(
+                  url: photo!['url'] as String,
+                  alt: photo['alt_text'] as String? ?? 'Dr. Arfanullah Raihan',
+                  height: isWide ? 420 : 260,
+                  width: double.infinity,
+                  alignment: Alignment.topCenter,
+                ),
               ),
             ),
           Flexible(
